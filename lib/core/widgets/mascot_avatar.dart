@@ -63,6 +63,10 @@ class MascotAvatar extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
+          memCacheWidth: 200,
+          memCacheHeight: 200,
+          maxWidthDiskCache: 250,
+          maxHeightDiskCache: 250,
           errorWidget: (_, __, ___) => fallback(),
           placeholder: (_, __) => fallback(),
         );

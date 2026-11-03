@@ -265,6 +265,16 @@ class _FakeSettingsRepository implements SettingsRepository {
   Future<void> setLocale(Locale newLocale) async {
     locale = newLocale;
   }
+
+  bool isDataSaverEnabled = false;
+
+  @override
+  Future<bool> getDataSaver() async => isDataSaverEnabled;
+
+  @override
+  Future<void> setDataSaver(bool enabled) async {
+    isDataSaverEnabled = enabled;
+  }
 }
 
 class _FakeAccountRepository implements AccountRepository {

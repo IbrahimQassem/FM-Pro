@@ -1241,6 +1241,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseTheme => 'Select Appearance';
 
   @override
+  String get dataSaverTitle => 'Data Saver Mode';
+
+  @override
+  String get dataSaverSubtitle =>
+      'Reduce mobile data usage for audio and images';
+
+  @override
   String get contactUsTitle => 'Contact Us';
 
   @override

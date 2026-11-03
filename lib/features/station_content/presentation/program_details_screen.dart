@@ -277,6 +277,10 @@ class _ProgramHeader extends StatelessWidget {
               : CachedNetworkImage(
                   imageUrl: program.coverUrl,
                   fit: BoxFit.cover,
+                  memCacheWidth: 320,
+                  memCacheHeight: 320,
+                  maxWidthDiskCache: 450,
+                  maxHeightDiskCache: 450,
                   errorWidget: (_, __, ___) =>
                       Icon(Icons.mic_rounded, color: colors.onPrimaryContainer),
                 ),

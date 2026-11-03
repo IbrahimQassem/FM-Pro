@@ -105,6 +105,8 @@ class _BannerCarouselState extends State<BannerCarousel> {
                           CachedNetworkImage(
                             imageUrl: banner.imageUrl,
                             fit: BoxFit.cover,
+                            memCacheWidth: 1080,
+                            maxWidthDiskCache: 1080,
                             placeholder: (context, url) => const Center(
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),

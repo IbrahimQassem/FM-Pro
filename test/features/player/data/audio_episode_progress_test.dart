@@ -9,6 +9,7 @@ import 'package:hudhud_fm/features/player/presentation/controllers/station_playe
 import 'package:hudhud_fm/features/player/domain/models/audio_playback_progress.dart';
 import 'package:hudhud_fm/features/player/data/datasources/just_audio_player_data_source.dart';
 import 'package:hudhud_fm/features/player/domain/models/audio_playback_item.dart';
+import 'package:hudhud_fm/features/player/domain/models/audio_playback_phase.dart';
 
 const episode = AudioPlaybackItem(
     id: 'episode:e',
@@ -23,7 +24,12 @@ const live = AudioPlaybackItem(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   JustAudioPlayerDataSource source(_ProgressPlayer player) =>
-      JustAudioPlayerDataSource(player: player, configureSession: () async {});
+      JustAudioPlayerDataSource(
+        player: player,
+        configureSession: () async {},
+        audioSourceFactory: (uri, tag, isLive) =>
+            AudioSource.uri(uri, tag: tag),
+      );
 
   test(
       'native duration and paused position replay immediately to a late listener',
@@ -119,6 +125,32 @@ void main() {
     expect(player.events.hasListener, false);
     expect(player.states.hasListener, false);
     expect(player.errors.hasListener, false);
+    await player.close();
+  });
+  test(
+      'live source pause calls native stop to terminate connection and emits paused phase',
+      () async {
+    final player = _ProgressPlayer();
+    final data = source(player);
+    await data.load(live);
+    await data.play();
+    expect(player.playCalls, 1);
+
+    // Pausing a live stream must stop native player to close network connection
+    final phaseFuture = data.phaseChanges.first;
+    await data.pause();
+    expect(player.playing, false);
+    expect(player.event.processingState, ProcessingState.idle);
+
+    final phase = await phaseFuture;
+    expect(phase, AudioPlaybackPhase.paused);
+
+    // Resuming reconnects to live stream
+    await data.play();
+    expect(player.loadCalls, 2);
+    expect(player.playCalls, 2);
+
+    await data.dispose();
     await player.close();
   });
   for (final mode in [

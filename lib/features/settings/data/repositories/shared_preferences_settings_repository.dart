@@ -9,6 +9,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
 
   static const _themeModeKey = 'app_theme_mode';
   static const _localeKey = 'app_locale';
+  static const _dataSaverKey = 'app_data_saver';
 
   SharedPreferences? _preferences;
 
@@ -59,6 +60,24 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
     try {
       final prefs = await _prefs;
       await prefs.setString(_localeKey, locale.languageCode);
+    } catch (_) {}
+  }
+
+  @override
+  Future<bool> getDataSaver() async {
+    try {
+      final prefs = await _prefs;
+      return prefs.getBool(_dataSaverKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> setDataSaver(bool enabled) async {
+    try {
+      final prefs = await _prefs;
+      await prefs.setBool(_dataSaverKey, enabled);
     } catch (_) {}
   }
 }

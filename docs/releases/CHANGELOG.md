@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.0] - 2026-11-04
+
+### Added
+- **Network & Data Conservation Contract**: Binding operational rules documented in `docs/contracts/network-data-conservation-contract.md` to protect mobile users from excessive data burn.
+- **Data Saver Mode (توفير البيانات)**: User setting under Account Settings to toggle data-conserving behavior with complete Arabic and English localizations, persisted via `SharedPreferencesSettingsRepository`.
+- **Episode Audio Caching**: Integrated `LockCachingAudioSource` for recorded program episodes and podcasts to prevent redundant network fetches during seeking or repeated playback.
+- **Web Admin Search & Roles**: Direct user searching by email address and super admin role management.
+
+### Changed
+- **Live Stream Zero-Leak Pause**: Calling pause on live radio streams now halts native underlying sockets immediately (`_player.stop()`), eliminating background network buffering drain while cleanly preserving UI state, metadata, and miniplayer controls. Resuming reloads freshly from the live broadcast edge.
+- **Hard Bounds on Remote Images**: Enforced memory and disk cache dimensional boundaries on all `CachedNetworkImage` components across home cards, carousels, player sheets, avatars, and program views to significantly reduce data footprint and memory usage.
+
+### Release
+- App version `3.3.0+38`.
+- Target Environment: `FIRESTORE_ROOT=HudHudOfficial`.
+- Signed production Android App Bundle: `hudhud-fm-v3.3.0-b38-release.aab` verified for Target SDK 36 and Android 11+ `<queries>` compliance.
+
+---
+
 ## [3.2.0] - 2026-10-19
 
 ### Added

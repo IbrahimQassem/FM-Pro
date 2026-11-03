@@ -10,10 +10,12 @@ class _InMemorySettingsRepository implements SettingsRepository {
   _InMemorySettingsRepository({
     this.themeMode = ThemeMode.system,
     this.locale = const Locale('ar'),
+    this.isDataSaverEnabled = false,
   });
 
   ThemeMode themeMode;
   Locale locale;
+  bool isDataSaverEnabled;
 
   @override
   Future<ThemeMode> getThemeMode() async => themeMode;
@@ -29,6 +31,14 @@ class _InMemorySettingsRepository implements SettingsRepository {
   @override
   Future<void> setLocale(Locale newLocale) async {
     locale = newLocale;
+  }
+
+  @override
+  Future<bool> getDataSaver() async => isDataSaverEnabled;
+
+  @override
+  Future<void> setDataSaver(bool enabled) async {
+    isDataSaverEnabled = enabled;
   }
 }
 
@@ -84,6 +94,17 @@ void main() {
       expect(await repo.getLocale(), const Locale('ar'));
     });
 
+    test('persists and loads data saver', () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = SharedPreferencesSettingsRepository();
+
+      expect(await repo.getDataSaver(), false);
+      await repo.setDataSaver(true);
+      expect(await repo.getDataSaver(), true);
+      await repo.setDataSaver(false);
+      expect(await repo.getDataSaver(), false);
+    });
+
     test('falls back gracefully on unexpected values', () async {
       SharedPreferences.setMockInitialValues({
         'app_theme_mode': 'invalid_mode',
@@ -101,6 +122,7 @@ void main() {
       final repo = _InMemorySettingsRepository(
         themeMode: ThemeMode.dark,
         locale: const Locale('en'),
+        isDataSaverEnabled: true,
       );
       final controller = SettingsController(repo);
 
@@ -109,6 +131,7 @@ void main() {
 
       expect(controller.state.themeMode, ThemeMode.dark);
       expect(controller.state.locale, const Locale('en'));
+      expect(controller.state.isDataSaverEnabled, true);
     });
 
     test('setThemeMode updates state and repository', () async {
@@ -135,6 +158,19 @@ void main() {
       await controller.setLocale(const Locale('ar'));
       expect(controller.state.locale, const Locale('ar'));
       expect(repo.locale, const Locale('ar'));
+    });
+
+    test('setDataSaverEnabled updates state and repository', () async {
+      final repo = _InMemorySettingsRepository();
+      final controller = SettingsController(repo);
+
+      await controller.setDataSaverEnabled(true);
+      expect(controller.state.isDataSaverEnabled, true);
+      expect(repo.isDataSaverEnabled, true);
+
+      await controller.setDataSaverEnabled(false);
+      expect(controller.state.isDataSaverEnabled, false);
+      expect(repo.isDataSaverEnabled, false);
     });
   });
 }

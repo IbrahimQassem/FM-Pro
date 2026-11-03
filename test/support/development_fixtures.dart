@@ -210,6 +210,16 @@ class FakeSettingsRepository implements SettingsRepository {
   Future<void> setLocale(Locale locale) async {
     _locale = locale;
   }
+
+  bool _dataSaver = false;
+
+  @override
+  Future<bool> getDataSaver() async => _dataSaver;
+
+  @override
+  Future<void> setDataSaver(bool enabled) async {
+    _dataSaver = enabled;
+  }
 }
 
 class ReviewHarness {

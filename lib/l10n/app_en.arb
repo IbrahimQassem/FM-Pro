@@ -418,6 +418,8 @@
   "themeSettingSystem": "System Default",
   "chooseLanguage": "Select Language",
   "chooseTheme": "Select Appearance",
+  "dataSaverTitle": "Data Saver Mode",
+  "dataSaverSubtitle": "Reduce mobile data usage for audio and images",
   "contactUsTitle": "Contact Us",
   "contactUsSubtitle": "Get in touch with support and our social channels",
   "contactUsVia": "Contact us via",

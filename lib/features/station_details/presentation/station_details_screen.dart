@@ -832,6 +832,10 @@ class _StationArtwork extends StatelessWidget {
               : CachedNetworkImage(
                   imageUrl: imageUrl,
                   fit: BoxFit.cover,
+                  memCacheWidth: 300,
+                  memCacheHeight: 300,
+                  maxWidthDiskCache: 400,
+                  maxHeightDiskCache: 400,
                   placeholder: (context, url) => Image.asset(
                     'assets/images/branding/station_placeholder.webp',
                     fit: BoxFit.cover,

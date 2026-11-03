@@ -316,6 +316,10 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet>
                                       : CachedNetworkImage(
                                           imageUrl: state.artworkUrl,
                                           fit: BoxFit.cover,
+                                          memCacheWidth: 600,
+                                          memCacheHeight: 600,
+                                          maxWidthDiskCache: 800,
+                                          maxHeightDiskCache: 800,
                                           errorWidget: (c, u, e) => Image.asset(
                                             'assets/images/branding/station_placeholder.webp',
                                             fit: BoxFit.cover,

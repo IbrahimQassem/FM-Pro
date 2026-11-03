@@ -156,6 +156,10 @@ class _MiniArtwork extends StatelessWidget {
           : CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
+              memCacheWidth: 150,
+              memCacheHeight: 150,
+              maxWidthDiskCache: 200,
+              maxHeightDiskCache: 200,
               placeholder: (context, url) => Image.asset(
                 'assets/images/branding/station_placeholder.webp',
                 fit: BoxFit.cover,

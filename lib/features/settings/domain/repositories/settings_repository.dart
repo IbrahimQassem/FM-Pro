@@ -5,4 +5,6 @@ abstract interface class SettingsRepository {
   Future<void> setThemeMode(ThemeMode mode);
   Future<Locale> getLocale();
   Future<void> setLocale(Locale locale);
+  Future<bool> getDataSaver();
+  Future<void> setDataSaver(bool enabled);
 }

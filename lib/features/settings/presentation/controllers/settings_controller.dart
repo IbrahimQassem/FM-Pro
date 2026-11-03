@@ -21,8 +21,13 @@ class SettingsController extends StateNotifier<AppSettings> {
   Future<void> _loadSettings() async {
     final themeMode = await _repository.getThemeMode();
     final locale = await _repository.getLocale();
+    final isDataSaverEnabled = await _repository.getDataSaver();
     if (_isDisposed) return;
-    state = state.copyWith(themeMode: themeMode, locale: locale);
+    state = state.copyWith(
+      themeMode: themeMode,
+      locale: locale,
+      isDataSaverEnabled: isDataSaverEnabled,
+    );
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -35,6 +40,12 @@ class SettingsController extends StateNotifier<AppSettings> {
     await _loadFuture;
     state = state.copyWith(locale: locale);
     await _repository.setLocale(locale);
+  }
+
+  Future<void> setDataSaverEnabled(bool enabled) async {
+    await _loadFuture;
+    state = state.copyWith(isDataSaverEnabled: enabled);
+    await _repository.setDataSaver(enabled);
   }
 
   @override

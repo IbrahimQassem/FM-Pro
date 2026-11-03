@@ -1224,6 +1224,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chooseTheme => 'اختيار المظهر';
 
   @override
+  String get dataSaverTitle => 'وضع توفير البيانات';
+
+  @override
+  String get dataSaverSubtitle => 'تقليل استهلاك الإنترنت للبث المباشر والصور';
+
+  @override
   String get contactUsTitle => 'تواصل معنا';
 
   @override

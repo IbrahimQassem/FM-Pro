@@ -395,6 +395,15 @@ class AccountScreen extends ConsumerWidget {
               controller.setThemeMode,
             ),
           ),
+          const Divider(height: 1, indent: 56),
+          SwitchListTile.adaptive(
+            key: const Key("account-data-saver-setting"),
+            secondary: const Icon(Icons.data_saver_on_rounded),
+            title: Text(strings.dataSaverTitle),
+            subtitle: Text(strings.dataSaverSubtitle),
+            value: settings.isDataSaverEnabled,
+            onChanged: (value) => controller.setDataSaverEnabled(value),
+          ),
         ],
       ),
     );

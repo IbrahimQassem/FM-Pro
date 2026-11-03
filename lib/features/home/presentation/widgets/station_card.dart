@@ -261,6 +261,10 @@ class _StationLogo extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: station.logoUrl,
                 fit: BoxFit.cover,
+                memCacheWidth: 220,
+                memCacheHeight: 220,
+                maxWidthDiskCache: 300,
+                maxHeightDiskCache: 300,
                 placeholder: (context, url) => Image.asset(
                   'assets/images/branding/station_placeholder.webp',
                   fit: BoxFit.cover,

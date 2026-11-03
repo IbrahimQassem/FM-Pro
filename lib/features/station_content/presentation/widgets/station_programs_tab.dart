@@ -195,6 +195,10 @@ class _Artwork extends StatelessWidget {
           : CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
+              memCacheWidth: 250,
+              memCacheHeight: 250,
+              maxWidthDiskCache: 350,
+              maxHeightDiskCache: 350,
               errorWidget: (_, __, ___) =>
                   Icon(Icons.mic_rounded, color: colors.onPrimaryContainer),
             ),

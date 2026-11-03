@@ -2265,6 +2265,18 @@ abstract class AppLocalizations {
   /// **'Select Appearance'**
   String get chooseTheme;
 
+  /// No description provided for @dataSaverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Saver Mode'**
+  String get dataSaverTitle;
+
+  /// No description provided for @dataSaverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce mobile data usage for audio and images'**
+  String get dataSaverSubtitle;
+
   /// No description provided for @contactUsTitle.
   ///
   /// In en, this message translates to:

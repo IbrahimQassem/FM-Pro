@@ -12,8 +12,11 @@ import '../../../../core/services/crash_reporting.dart';
 
 class JustAudioPlayerDataSource implements AudioPlayerDataSource {
   JustAudioPlayerDataSource(
-      {AudioPlayer? player, Future<void> Function()? configureSession})
+      {AudioPlayer? player,
+      Future<void> Function()? configureSession,
+      AudioSource Function(Uri uri, MediaItem tag, bool isLive)? audioSourceFactory})
       : _configureSessionOverride = configureSession,
+        _audioSourceFactory = audioSourceFactory,
         _player = player ??
             AudioPlayer(
               handleInterruptions: true,
@@ -27,7 +30,8 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
       // Errors carry idle/paused transitions too. Retain the source for retry;
       // errorStream is authoritative for this event, not an apparent stop.
       if (_player.playbackEvent.errorCode != null) return;
-      if (_isReplacingSource && state.processingState == ProcessingState.idle) {
+      if ((_isReplacingSource || _isPausedLive) &&
+          state.processingState == ProcessingState.idle) {
         return;
       }
       final phase = _mapPhase(state);
@@ -50,6 +54,7 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
 
   final AudioPlayer _player;
   final Future<void> Function()? _configureSessionOverride;
+  final AudioSource Function(Uri uri, MediaItem tag, bool isLive)? _audioSourceFactory;
   final _progressController =
       StreamController<AudioPlaybackProgress>.broadcast();
   AudioPlaybackProgress _progress = const AudioPlaybackProgress();
@@ -66,6 +71,8 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
   Future<void>? _sessionConfiguration;
   int _generation = 0;
   bool _isReplacingSource = false;
+  bool _isPausedLive = false;
+  AudioPlaybackItem? _loadedItem;
   AudioPlaybackPhase? _lastReportedPhase;
 
   @override
@@ -224,6 +231,7 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
     await _configureSession();
     if (generation != _generation) return;
     _isReplacingSource = true;
+    _isPausedLive = false;
     try {
       await _player.stop();
 
@@ -237,13 +245,18 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
       for (final streamUrl in item.streamUrls) {
         if (generation != _generation) return;
         try {
-          final duration = await _player.setAudioSource(
-            AudioSource.uri(Uri.parse(streamUrl), tag: mediaItem),
-          );
+          final uri = Uri.parse(streamUrl);
+          final AudioSource audioSource = _audioSourceFactory != null
+              ? _audioSourceFactory(uri, mediaItem, item.isLive)
+              : (item.isLive
+                  ? AudioSource.uri(uri, tag: mediaItem)
+                  : LockCachingAudioSource(uri, tag: mediaItem));
+          final duration = await _player.setAudioSource(audioSource);
           if (_disposed || generation != _generation) {
             return;
           }
           _progressItem = item;
+          _loadedItem = item;
           _nativeDuration = item.isLive ? null : duration;
           if (!item.isLive) {
             _progressEvents = _player.playbackEventStream.listen((event) {
@@ -278,6 +291,11 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
 
   @override
   Future<void> play() async {
+    if (_isPausedLive && _loadedItem != null) {
+      final item = _loadedItem!;
+      _isPausedLive = false;
+      await load(item);
+    }
     unawaited(_playAndReportErrors());
   }
 
@@ -299,10 +317,24 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    if (_progressItem?.isLive == true) {
+      _isPausedLive = true;
+      _cancelProgressClock();
+      await _player.stop();
+      if (!_disposed && !_phaseController.isClosed) {
+        _lastReportedPhase = AudioPlaybackPhase.paused;
+        _phaseController.add(AudioPlaybackPhase.paused);
+      }
+      return;
+    }
+    return _player.pause();
+  }
 
   @override
   Future<void> stop() async {
+    _isPausedLive = false;
+    _loadedItem = null;
     ++_generation;
     _isReplacingSource = false;
     try {
@@ -334,6 +366,8 @@ class JustAudioPlayerDataSource implements AudioPlayerDataSource {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _isPausedLive = false;
+    _loadedItem = null;
     ++_generation;
     await _clearProgress();
     await _playerStateSubscription.cancel();
