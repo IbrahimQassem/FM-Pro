@@ -78,7 +78,8 @@ case "$TARGET" in
     fi
     if ! flutter run -d "$DEVICE_ID" "${FLUTTER_ARGS[@]}" "${@:3}"; then
       echo "⚠️ Flutter runner launch failed. Attempting direct install via xcrun devicectl..."
-      CORE_DEV_ID=$(xcrun devicectl list devices 2>/dev/null | grep -i "available" | awk '{print $3}' | head -n 1)
+      set +e
+      CORE_DEV_ID=$(xcrun devicectl list devices 2>/dev/null | awk '/available/ {print $3; exit}')
       APP_PATH="build/ios/iphoneos/Runner.app"
       if [ -n "$CORE_DEV_ID" ] && [ -d "$APP_PATH" ]; then
         echo "📲 Installing $APP_PATH to CoreDevice $CORE_DEV_ID..."
@@ -89,6 +90,7 @@ case "$TARGET" in
           echo "   iPhone Settings -> General -> VPN & Device Management -> ibrahim.ak.qassem@icloud.com -> Trust"
         }
       fi
+      set -e
     fi
     ;;
 
