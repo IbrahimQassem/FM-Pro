@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HudHud FM v3.3.0 — Social Media & Creative Campaign Suite | هدهد إف إم</title>
+  <meta name="description" content="الحزمة الإبداعية الرسمية لإطلاق هدهد إف إم 3.3.0: توفير استهلاك الإنترنت، كاش الحلقات الذكي، والملصقات الترويجية المعتمدة.">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --hudhud-primary: #8E3E63;
+      --hudhud-hero-start: #8B2648;
+      --hudhud-hero-end: #451222;
+      --hudhud-gold: #D4AF37;
+      --hudhud-gold-light: #F3E5AB;
+      --hudhud-green: #1A8F5A;
+      --hudhud-green-light: #34D399;
+      --hudhud-cyan: #00E5FF;
+
+      --bg-base: #140F12;
+      --bg-surface: #1E171C;
+      --bg-surface-elevated: #281D25;
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-glass-focus: rgba(212, 175, 55, 0.4);
+      --text-primary: #FCF8F8;
+      --text-secondary: #BFAEB3;
+      --text-tertiary: #87777D;
+      --glass-card: rgba(30, 23, 28, 0.75);
+      --glass-card-hover: rgba(40, 29, 37, 0.88);
+      --shadow-ambient: 0 20px 48px rgba(0, 0, 0, 0.55);
+      --shadow-glow: 0 0 32px rgba(139, 38, 72, 0.28);
+      --radius-card: 22px;
+      --radius-button: 16px;
+      --radius-pill: 9999px;
+      --font-ar: 'Cairo', system-ui, sans-serif;
+      --font-en: 'Outfit', system-ui, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #FCF8F8;
+      --bg-surface: #FFFFFF;
+      --bg-surface-elevated: #F7EEF1;
+      --border-glass: rgba(142, 62, 99, 0.12);
+      --border-glass-focus: rgba(142, 62, 99, 0.35);
+      --text-primary: #3B0021;
+      --text-secondary: #634351;
+      --text-tertiary: #917581;
+      --glass-card: rgba(255, 255, 255, 0.88);
+      --glass-card-hover: rgba(255, 255, 255, 0.96);
+      --shadow-ambient: 0 16px 36px rgba(142, 62, 99, 0.08);
+      --shadow-glow: 0 0 24px rgba(142, 62, 99, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-ar);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(18px);
+      background: var(--glass-card);
+      border-bottom: 1px solid var(--border-glass);
+    }
+    .nav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-logo-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(139, 38, 72, 0.35);
+    }
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.15rem;
+      line-height: 1.2;
+    }
+    .brand-tagline {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .badge-campaign {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.65rem;
+      background: rgba(26, 143, 90, 0.15);
+      border: 1px solid var(--hudhud-green);
+      color: var(--hudhud-green-light);
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .control-btn {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 0.45rem 0.85rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Hero */
+    .suite-hero {
+      text-align: center;
+      padding: 3.5rem 0 2rem 0;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .suite-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      background: rgba(142, 62, 99, 0.16);
+      border: 1px solid rgba(142, 62, 99, 0.32);
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--hudhud-gold);
+      margin-bottom: 1.25rem;
+    }
+    .suite-title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #FFFFFF 30%, var(--hudhud-gold-light) 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .suite-desc {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.65rem;
+      margin: 2.5rem 0;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 0.7rem 1.25rem;
+      border-radius: var(--radius-button);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--hudhud-hero-start), var(--hudhud-hero-end));
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 18px rgba(139, 38, 72, 0.45);
+    }
+
+    /* Showcase Layout */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 2rem;
+      margin-bottom: 3rem;
+    }
+    .poster-card {
+      background: var(--glass-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--shadow-ambient);
+      display: flex;
+      flex-direction: column;
+    }
+    .poster-preview {
+      width: 100%;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+    }
+    .poster-preview img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .poster-content {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      flex: 1;
+    }
+    .poster-tag {
+      font-size: 0.75rem;
+      color: var(--hudhud-gold);
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .poster-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .poster-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .poster-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-glass);
+    }
+    .action-btn {
+      flex: 1;
+      padding: 0.6rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--hudhud-primary);
+      color: #FFF;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .btn-outline {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+    }
+
+    /* FCM Simulator */
+    .fcm-section {
+      background: var(--glass-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-card);
+      padding: 2.5rem;
+      margin: 3rem 0;
+    }
+    .phone-simulator {
+      max-width: 380px;
+      margin: 2rem auto 0;
+      background: #110B0E;
+      border: 4px solid #331A26;
+      border-radius: 36px;
+      padding: 16px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+    }
+    .notification-pill {
+      background: rgba(45, 25, 35, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .notif-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .notif-header img {
+      width: 22px; height: 22px; border-radius: 6px;
+    }
+    .notif-header span {
+      font-size: 11px; color: var(--hudhud-gold); font-weight: 700;
+    }
+    .notif-title {
+      font-size: 14px; font-weight: 800; color: #FFF;
+    }
+    .notif-body {
+      font-size: 12px; color: #D1C2C7; line-height: 1.5;
+    }
+
+    /* Copy Boxes */
+    .copy-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .copy-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .copy-text {
+      background: var(--bg-base);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      direction: rtl;
+      user-select: all;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="index.html" class="brand-lockup">
+        <img src="media/app_logo_circle.png" class="brand-logo-img" alt="HudHud Logo">
+        <div class="brand-titles">
+          <span class="brand-name">هدهد إف إم • HudHud FM</span>
+          <span class="brand-tagline">الحزمة الإبداعية الرسمية لإطلاق الإصدار v3.3.0</span>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <span class="badge-campaign">v3.3.0 Production Ready</span>
+        <button class="control-btn" onclick="toggleTheme()">🌓 المظهر</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="suite-hero">
+      <div class="suite-pill">⚡ حملة ترشيد استهلاك الإنترنت والإصدار الرسمي v3.3.0</div>
+      <h1 class="suite-title">استمع بلا توقف.. وبأقل استهلاك</h1>
+      <p class="suite-desc">
+        الحزمة البصرية والترويجية المتكاملة المعتمدة لإطلاق تطبيق هدهد إف إم 3.3.0:
+        تصاميم ثلاثية الأبعاد احترافية تعتمد الماسكوت الرسمي، بنرات متجر Google Play، نصوص السوشيال ميديا، وإشعارات FCM.
+      </p>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" onclick="switchTab('posters')">🎨 الملصقات الترويجية (Posters)</button>
+        <button class="tab-btn" onclick="switchTab('banners')">🖼️ بنرات المتاجر والويب (Banners)</button>
+        <button class="tab-btn" onclick="switchTab('fcm')">🔔 محاكي إشعارات FCM</button>
+        <button class="tab-btn" onclick="switchTab('social')">📱 نصوص السوشيال ميديا</button>
+      </div>
+    </section>
+
+    <!-- Tab 1: Posters -->
+    <section id="tab-posters" class="tab-content">
+      <div class="showcase-grid">
+        <!-- Poster 01 -->
+        <article class="poster-card">
+          <div class="poster-preview">
+            <img src="media/poster_01_data_saver.jpg" alt="Poster 01">
+          </div>
+          <div class="poster-content">
+            <span class="poster-tag">Poster 01 • Data Conservation</span>
+            <h3 class="poster-title">استمع بلا توقف.. وبأقل استهلاك</h3>
+            <p class="poster-desc">
+              إبراز ميزة إيقاف التدفق الفوري للبيانات في الخلفية فور الإيقاف المؤقت، مع درع توفير البيانات وتميمة الهدهد الرسمية في الاستوديو.
+            </p>
+            <div class="poster-actions">
+              <a href="media/poster_01_data_saver.png" download class="action-btn btn-primary">تحميل الماستر (3:4)</a>
+              <a href="media/poster_01_data_saver_square.jpg" download class="action-btn btn-outline">تحميل المربع (1:1)</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Poster 02 -->
+        <article class="poster-card">
+          <div class="poster-preview">
+            <img src="media/poster_02_episode_caching.jpg" alt="Poster 02">
+          </div>
+          <div class="poster-content">
+            <span class="poster-tag">Poster 02 • Smart Episode Caching</span>
+            <h3 class="poster-title">برامجك وبودكاستك.. في جيبك دائماً</h3>
+            <p class="poster-desc">
+              تسليط الضوء على ميزة التخزين المؤقت للحلقات الصوتية والبودكاست للاستماع المتكرر والتقديم والترجيع بدون نت إضافي.
+            </p>
+            <div class="poster-actions">
+              <a href="media/poster_02_episode_caching.png" download class="action-btn btn-primary">تحميل الماستر (3:4)</a>
+              <a href="media/poster_02_episode_caching_square.jpg" download class="action-btn btn-outline">تحميل المربع (1:1)</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Poster 03 -->
+        <article class="poster-card">
+          <div class="poster-preview">
+            <img src="media/poster_03_performance_sdk36.jpg" alt="Poster 03">
+          </div>
+          <div class="poster-content">
+            <span class="poster-tag">Poster 03 • Speed & SDK 36</span>
+            <h3 class="poster-title">أداء فائق واستقرار استثنائي</h3>
+            <p class="poster-desc">
+              اعتماد متطلبات Google Play بنظام أندرويد 16 (API 36)، مع شارات الحزم المطابقة وانعدام أخطاء التثبيت 6003.
+            </p>
+            <div class="poster-actions">
+              <a href="media/poster_03_performance_sdk36.png" download class="action-btn btn-primary">تحميل الماستر (3:4)</a>
+              <a href="media/poster_03_performance_sdk36_square.jpg" download class="action-btn btn-outline">تحميل المربع (1:1)</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Tab 2: Banners -->
+    <section id="tab-banners" class="tab-content" style="display:none;">
+      <div class="showcase-grid">
+        <!-- Banner 01 -->
+        <article class="poster-card">
+          <div class="poster-preview">
+            <img src="media/banner_01_feature_graphic_1024x500.jpg" alt="Banner 01 Feature Graphic">
+          </div>
+          <div class="poster-content">
+            <span class="poster-tag">Google Play Feature Graphic (1024×500)</span>
+            <h3 class="poster-title">بانر متجر جوجل بلاي الرسمي</h3>
+            <p class="poster-desc">
+              تصميم عريض بانورامي مخصص لرأس صفحة تطبيق هدهد إف إم في متجر Google Play مع الشعار الرسمي والماسكوت وواجهة المشغل.
+            </p>
+            <div class="poster-actions">
+              <a href="media/banner_01_feature_graphic_1024x500.png" download class="action-btn btn-primary">تحميل PNG (1024×500)</a>
+              <a href="media/banner_01_live_studio.jpg" download class="action-btn btn-outline">بانر الويب (16:9)</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Banner 02 -->
+        <article class="poster-card">
+          <div class="poster-preview">
+            <img src="media/banner_02_feature_graphic_1024x500.jpg" alt="Banner 02 Multi-Device">
+          </div>
+          <div class="poster-content">
+            <span class="poster-tag">Multi-Device Ecosystem (1024×500)</span>
+            <h3 class="poster-title">بانر المنظومة المتعددة ومشغل الويب</h3>
+            <p class="poster-desc">
+              استعراض تكامل المنظومة عبر التطبيق ومشغل الويب hudhudfm.com على الحواسيب والشاشات الكبيرة.
+            </p>
+            <div class="poster-actions">
+              <a href="media/banner_02_feature_graphic_1024x500.png" download class="action-btn btn-primary">تحميل PNG (1024×500)</a>
+              <a href="media/banner_02_ecosystem.jpg" download class="action-btn btn-outline">بانر الويب (16:9)</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Tab 3: FCM Simulator -->
+    <section id="tab-fcm" class="tab-content" style="display:none;">
+      <div class="fcm-section">
+        <h2 style="font-size:1.8rem;font-weight:900;text-align:center;margin-bottom:1rem;">محاكي إشعارات الهاتف الذكي (Push Simulator)</h2>
+        <p style="text-align:center;color:var(--text-secondary);max-width:600px;margin:0 auto;">
+          معاينة حية ومباشرة لشكل الإشعارات عند وصولها على شاشات هواتف أندرويد وآيفون:
+        </p>
+
+        <div class="phone-simulator">
+          <div class="notification-pill">
+            <div class="notif-header">
+              <img src="media/app_logo_circle.png" alt="Logo">
+              <span>هدهد إف إم • الآن</span>
+            </div>
+            <div class="notif-title">جديد هدهد FM: ميزة توفير باقة الإنترنت ⚡</div>
+            <div class="notif-body">
+              استمع لإذاعاتك المفضلة الآن باستهلاك أقل لبيانات الهاتف وتحميل أسرع مع التحديث الجديد v3.3.0.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Social Copy -->
+    <section id="tab-social" class="tab-content" style="display:none;">
+      <div class="copy-card">
+        <div class="copy-header">
+          <h3>منصة إكس (Twitter/X)</h3>
+          <button class="control-btn" onclick="copyText('copy-x')">📋 نسخ التغريدة</button>
+        </div>
+        <div id="copy-x" class="copy-text">📻 استمع أكثر.. ووفر باقتك مع تحديث «هدهد إف إم» الجديد (v3.3.0)! 🚀⚡
+
+سمعنا لملاحظاتكم وطورنا تجربة استماع ذكية وخفيفة تحافظ على باقة الإنترنت:
+
+💧 توفير حقيقي للبيانات: إيقاف تدفق البث فوراً عند الإيقاف المؤقت.
+🎧 تخزين ذكي للحلقات: استمع للحلقات والبودكاست بدون استهلاك متكرر للنت.
+🚀 تصفح أسرع وأخف: تحميل محسن للصور يقلل استهلاك الذاكرة.
+⚙️ وضع «توفير البيانات»: ميزة جديدة في شاشة الحساب.
+
+📲 حمّل أو حدّث التطبيق الآن:
+🔗 https://hudhudfm.com
+
+#هدهد_إف_إم #اليمن #صوت_اليمن #راديو #توفير_النت</div>
+      </div>
+
+      <div class="copy-card">
+        <div class="copy-header">
+          <h3>منصة فيسبوك (Facebook)</h3>
+          <button class="control-btn" onclick="copyText('copy-fb')">📋 نسخ المنشور</button>
+        </div>
+        <div id="copy-fb" class="copy-text">🎉 تحديث استثنائي جديد في تطبيق «هدهد إف إم» — الإصدار 3.3.0! 🎉
+«استماع أصفى.. واستهلاك أقل لبيانات الهاتف» 📱✨
+
+جمهورنا ومستمعينا الأعزاء،
+يسعدنا الإعلان عن إطلاق التحديث الجديد v3.3.0 الذي ركّزنا فيه على حل مشكلة استهلاك باقة الإنترنت:
+
+1️⃣ إيقاف البث الفوري بدون هدر: عند إيقاف البث المباشر مؤقتاً، يقطع التطبيق الاتصال بالإنترنت فورياً لمنع استهلاك الرصيد في الخلفية.
+2️⃣ التخزين الذكي للحلقات: حفظ الحلقات تلقائياً للاستماع المتكرر والتقديم والترجيع بدون نت إضافي.
+3️⃣ تقليل استهلاك الصور بنسبة فائقة.
+4️⃣ وضع توفير البيانات الجديد في شاشة الحساب.
+
+🎧 استمع لكل إذاعات اليمن من مكان واحد وبأقل استهلاك!
+🔗 https://hudhudfm.com</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('tab-' + tabId).style.display = 'block';
+      event.target.classList.add('active');
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      document.documentElement.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+    }
+
+    function copyText(id) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('تم نسخ النص بنجاح!');
+      });
+    }
+  </script>
+</body>
+</html>
