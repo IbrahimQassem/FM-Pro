@@ -145,7 +145,6 @@ class HomeController extends StateNotifier<HomeState> {
 
     unawaited(_refreshBanners(generation));
     unawaited(_refreshLocations(generation));
-    unawaited(_loadUser());
   }
 
   Future<void> _refreshBanners(int generation) async {

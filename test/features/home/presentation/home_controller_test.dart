@@ -45,8 +45,12 @@ class Locations implements LocationsRepository {
 }
 
 class User implements UserRepository {
+  int reads = 0;
   @override
-  Future<AppUser> currentUser() async => throw Exception('Unavailable profile');
+  Future<AppUser> currentUser() async {
+    reads++;
+    throw Exception('Unavailable profile');
+  }
 }
 
 class Preferences implements HomePreferencesRepository {
@@ -96,6 +100,22 @@ void main() {
     stations.cache!.complete(empty());
     await pumpEventQueue();
     expect(stations.requests, isEmpty);
+  });
+  test(
+      'initial Home refresh avoids profile reread but explicit refresh remains',
+      () async {
+    final stations = Stations();
+    final user = User();
+    final controller =
+        HomeController(stations, Banners(), Locations(), user, Preferences());
+    await pumpEventQueue();
+    expect(stations.requests, hasLength(1));
+    stations.requests.single.complete(empty());
+    await pumpEventQueue();
+    expect(user.reads, 1);
+    await controller.refreshUser();
+    expect(user.reads, 2);
+    controller.dispose();
   });
   test('late saved layout cannot undo the user selection', () async {
     final stations = Stations();
