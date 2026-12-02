@@ -71,6 +71,7 @@ tool/backups/
 /.agents/mcp_config.json
 /.atlas/
 /.tools/
+/.decode/
 
 # Release artifacts
 /release_artifacts/
