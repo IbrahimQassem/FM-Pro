@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.3.0] - 2026-11-04
 
 ### Added
-- **Network & Data Conservation Contract**: Binding operational rules documented in `docs/contracts/network-data-conservation-contract.md` to protect mobile users from excessive data burn.
-- **Data Saver Mode (توفير البيانات)**: User setting under Account Settings to toggle data-conserving behavior with complete Arabic and English localizations, persisted via `SharedPreferencesSettingsRepository`.
+- **Network & Data Conservation Contract**: Operational rules documented in `docs/contracts/network-data-conservation-contract.md` to protect mobile users from excessive data burn.
+- **Data Saver Preference Foundation**: Added `isDataSaverEnabled` persistence in `AppSettings` and `SharedPreferencesSettingsRepository` (UI toggle deferred until explicit low-bitrate stream URLs exist in the station catalog).
 - **Episode Audio Caching**: Integrated `LockCachingAudioSource` for recorded program episodes and podcasts to prevent redundant network fetches during seeking or repeated playback.
 - **Web Admin Search & Roles**: Direct user searching by email address and super admin role management.
 

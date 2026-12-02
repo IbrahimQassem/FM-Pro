@@ -7,9 +7,6 @@
 ما الجديد في الإصدار 3.3.0:
 • توفير استهلاك الإنترنت: إيقاف تدفق البث المباشر فوراً عند الإيقاف المؤقت لمنع استهلاك البيانات في الخلفية.
 • ميزة حفظ الحلقات تلقائياً في الذاكرة المؤقتة لتقليل استهلاك النت عند إعادة الاستماع.
-• إضافة خيار "توفير البيانات" في إعدادات الحساب.
-• تحسين سرعة تحميل الصور وتقليل حجم استهلاكها للذاكرة والإنترنت.
-• روابط وتواصل رسمي مباشر مع الإذاعات عبر وسائل التواصل والواتساب.
 • تحسينات شاملة في الأداء واستقرار البث ودعم أحدث إصدارات أندرويد (SDK 36).
 ```
 
@@ -18,7 +15,6 @@
 What's new in version 3.3.0:
 • Data Conservation: Live radio stops streaming instantly when paused to prevent background data drain.
 • On-demand episode caching to save bandwidth on repeated playback and seeking.
-• New "Data Saver" toggle in Account Settings.
 • Optimized image loading with reduced network and memory footprint.
 • Direct social connectivity and official station contact channels.
 • Performance improvements, enhanced playback stability, and full Android 16 (SDK 36) compatibility.
@@ -36,8 +32,7 @@ What's new in version 3.3.0:
 1. **ترشيد استهلاك الإنترنت وبيانات الهاتف (Network & Data Conservation):**
    - **إيقاف البث الفوري بدون تسريب (Zero-Leak Pause):** عند إيقاف البث المباشر مؤقتاً، يقوم التطبيق بقطع الاتصال بالخادم نهائياً وفورياً، مما يمنع استهلاك باقة الإنترنت في الخلفية، مع الحفاظ الكامل على حالة المشغل وشريط التحكم المصغر لإعادة الاتصال بلحظة البث المباشر عند الاستئناف.
    - **تخزين مؤقت للحلقات والبودكاست (Episode Caching):** حفظ المقاطع والحلقات المسجلة محلياً أثناء الاستماع، لمنع إعادة تحميل نفس البيانات عند التقديم/الترجيع أو تكرار الاستماع.
-   - **تقييد أحجام الصور المنقولة:** فرض أبعاد وحدود قصوى لضغط وتخزين الصور مؤقتاً لجميع بطاقات الإذاعات، والبنرات الإعلانية، وشاشات البرامج والصور الرمزية.
-   - **وضع توفير البيانات (Data Saver Mode):** خيار جديد مخصص في شاشة الحساب يتيح للمستخدمين التحكم بخصائص توفير الاستهلاك.
+   - **تقييد أحجام الصور المنقولة:** فرض أبعاد وحدود قصوى لضغط وتخزين الصور مؤقتاً لجميع بطاقات الإذاعات، والبنرات الإعلانية، وشاشات البرامج والصور الرمزية تلقائياً.
 
 2. **التواصل الاجتماعي والربط المباشر مع المحطات (منذ v3.1.0):**
    - إضافة أزرار تفاعلية في شاشة تفاصيل الإذاعة لفتح منصات التواصل الرسمية (فيسبوك، واتساب، يوتيوب، تويتر/X، إنستغرام، والموقع الإلكتروني).
@@ -65,8 +60,7 @@ A comprehensive milestone release focused on mobile data conservation, playback 
 1. **Network & Mobile Data Conservation:**
    - **Zero-Leak Live Radio Pause:** Pausing live radio immediately severs the underlying streaming socket at the native engine level (`_player.stop()`), eliminating background data drain. Full UI state and miniplayer controls are preserved, reconnecting to the live edge seamlessly on resume.
    - **On-Demand Episode Caching:** Program episodes and recorded podcasts utilize local disk caching (`LockCachingAudioSource`), preventing duplicate data downloads when seeking or replaying audio.
-   - **Bounded Remote Image Asset Loading:** Enforced memory and disk bounds on all cached network images (station cards, banners, miniplayer, now-playing sheet, programs, and avatars), drastically reducing network payload and device RAM overhead.
-   - **Data Saver Mode:** Added a dedicated user toggle in Account Settings with full Arabic and English support.
+   - **Bounded Remote Image Asset Loading:** Enforced memory and disk bounds on all cached network images (station cards, banners, miniplayer, now-playing sheet, programs, and avatars) automatically for all users, drastically reducing network payload and device RAM overhead.
 
 2. **Station Social Connectivity & Verification (since v3.1.0):**
    - Direct interactive action chips for official station social links (Facebook, WhatsApp, YouTube, X/Twitter, Instagram, and web portals).

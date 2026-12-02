@@ -150,6 +150,28 @@ void main() {
     controller.dispose();
     await repository.dispose();
   });
+  test(
+      'switching station while live resume is in flight serializes behind resume',
+      () async {
+    final repository = _FakeAudioPlaybackRepository()..emitPlayPhase = true;
+    final controller = StationPlayerController(repository);
+    await controller.play(_station());
+    await pumpEventQueue();
+    await controller.pause();
+
+    repository.delayedPlay = Completer<void>();
+    final resuming = controller.resume();
+    await pumpEventQueue();
+    final switching = controller.play(_station(id: 'other-station'));
+    await pumpEventQueue();
+    expect(repository.loadCalls, 1);
+    repository.delayedPlay!.complete();
+    await Future.wait([resuming, switching]);
+    expect(repository.loadedItem?.id, 'other-station');
+    expect(controller.state.station?.id, 'other-station');
+    controller.dispose();
+    await repository.dispose();
+  });
   test('a newer episode selection supersedes a slow station load', () async {
     final repository = _FakeAudioPlaybackRepository()
       ..delayedLoad = Completer<void>();
@@ -683,9 +705,9 @@ Future<StationPlayerController> _completedEpisode(
   return controller;
 }
 
-Station _station() {
-  return const Station(
-    id: 'sanaa-radio',
+Station _station({String id = 'sanaa-radio'}) {
+  return Station(
+    id: id,
     name: 'إذاعة صنعاء',
     logoUrl: 'https://images.example.com/sanaa-radio.png',
     streamUrl: 'https://radio.example.com/live',
@@ -726,6 +748,7 @@ Episode _episode({String id = 'episode-1'}) {
 
 class _FakeAudioPlaybackRepository implements AudioPlaybackRepository {
   Completer<void>? delayedLoad;
+  Completer<void>? delayedPlay;
   Completer<void>? delayedSeek;
   Completer<void>? delayedStop;
   final seekItems = <String>[];
@@ -786,6 +809,7 @@ class _FakeAudioPlaybackRepository implements AudioPlaybackRepository {
   @override
   Future<void> play() async {
     playCalls++;
+    await delayedPlay?.future;
     if (emitPlayPhase) emit(AudioPlaybackPhase.playing);
   }
 

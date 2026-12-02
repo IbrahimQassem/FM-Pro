@@ -207,12 +207,31 @@ class StationPlayerController extends StateNotifier<StationPlayerState> {
       final episode = state.episode;
       if (episode != null && _episodeCompleted) {
         await _replayEpisode(generation, episode, state.station!);
+      } else if (episode == null) {
+        await _resumeLive(generation);
       } else {
         await _repository.play();
       }
     } on Object catch (error) {
       if (mounted && generation == _generation) _setFailure(error);
     }
+  }
+
+  Future<void> _resumeLive(int generation) {
+    _loads = _loads.catchError((Object _) {}).then((_) async {
+      if (!mounted ||
+          generation != _generation ||
+          !_playRequested ||
+          state.station == null ||
+          state.episode != null) {
+        return;
+      }
+      if (!_canStartPlayback()) {
+        throw StateError('Playback requires a foreground user action.');
+      }
+      await _repository.play();
+    });
+    return _loads;
   }
 
   Future<void> _replayEpisode(

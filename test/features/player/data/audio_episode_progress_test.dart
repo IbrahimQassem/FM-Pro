@@ -134,6 +134,7 @@ void main() {
     final data = source(player);
     await data.load(live);
     await data.play();
+    await pumpEventQueue();
     expect(player.playCalls, 1);
 
     // Pausing a live stream must stop native player to close network connection
@@ -310,6 +311,64 @@ void main() {
     await data.dispose();
     await player.close();
   });
+  test(
+      'pausing or stopping during live resume reload prevents stale playback start',
+      () async {
+    final player = _ProgressPlayer();
+    final data = source(player);
+    await data.load(live);
+    await data.play();
+    await pumpEventQueue();
+    expect(player.playCalls, 1);
+
+    await data.pause();
+    player.loadBarrier = Completer<void>();
+    final resuming = data.play();
+    await pumpEventQueue();
+    await data.pause();
+    player.loadBarrier!.complete();
+    await resuming;
+    await pumpEventQueue();
+    expect(player.playCalls, 1);
+    expect(player.playing, false);
+
+    player.loadBarrier = Completer<void>();
+    final resumingBeforeStop = data.play();
+    await pumpEventQueue();
+    final stopping = data.stop();
+    player.loadBarrier!.complete();
+    await Future.wait([resumingBeforeStop, stopping]);
+    await pumpEventQueue();
+    expect(player.playCalls, 1);
+    expect(player.playing, false);
+
+    await data.dispose();
+    await player.close();
+  });
+  test(
+      'switching source during live resume reload prevents stale play on new source',
+      () async {
+    final player = _ProgressPlayer();
+    final data = source(player);
+    await data.load(live);
+    await data.play();
+    await data.pause();
+
+    player.loadBarrier = Completer<void>();
+    final resuming = data.play();
+    await pumpEventQueue();
+    player.loadBarrier!.complete();
+    player.loadBarrier = null;
+    await data.load(episode);
+    await resuming;
+    await pumpEventQueue();
+
+    expect(player.playCalls, 1);
+    expect((await data.progressChanges.first).itemId, episode.id);
+
+    await data.dispose();
+    await player.close();
+  });
 }
 
 class _ProgressPlayer implements AudioPlayer {
@@ -330,6 +389,7 @@ class _ProgressPlayer implements AudioPlayer {
   bool playing = false;
   bool rejectSeek = false;
   Completer<void>? seekBarrier;
+  Completer<void>? loadBarrier;
   int playCalls = 0;
   int loadCalls = 0;
   final seeks = <Duration>[];
@@ -361,6 +421,7 @@ class _ProgressPlayer implements AudioPlayer {
       int? initialIndex,
       Duration? initialPosition}) async {
     loadCalls++;
+    await loadBarrier?.future;
     position = initialPosition ?? Duration.zero;
     event = PlaybackEvent(
         processingState: ProcessingState.ready,

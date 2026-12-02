@@ -24,8 +24,8 @@ Addressing user feedback regarding high data consumption when streaming and brow
   - Programs tab thumbnails (250×250 mem / 350×350 disk)
   - Program details header (320×320 mem / 450×450 disk)
   - User mascot avatars (200×200 mem / 250×250 disk)
-- **Data Saver Mode (توفير البيانات):**  
-  Added a dedicated user preference toggle under Account Settings with full English and Arabic localizations, persisted locally across app launches.
+- **Home & Public Web Read Optimization:**
+  Removed redundant user profile re-reads during Home startup refresh, and reused the SSR `#public-catalog` payload on the public web with `pinTag` release binding.
 
 ### 2. Web Admin Enhancements
 - Super Admin privilege assignment workflow for verified accounts.

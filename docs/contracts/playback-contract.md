@@ -158,6 +158,8 @@ Permanent regressions: [controller tests](../../test/features/player/presentatio
 and [timer UI tests](../../test/features/player/presentation/now_playing_sheet_test.dart).
 The [B07 revision evidence](../../.boss/technical-review/evidence/WO-02/B07-review-revision-provenance.json)
 records the completed-replay reentrancy correction and focused GREEN checks.
+Live-stream pause conservation and serialized live-resume behavior follow
+[the network and data conservation contract](network-data-conservation-contract.md).
 
 Recorded integration evidence includes the earlier
 [B07/B08 full Flutter suite](../../.boss/technical-review/evidence/integration/B07-B08-flutter-full-test.log)

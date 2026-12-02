@@ -10,6 +10,7 @@
 - [الأمان والخصوصية](contracts/security-privacy-contract.md)
 - [المنتج وUX وإمكانية الوصول](contracts/product-ux-contract.md)
 - [التشغيل الصوتي](contracts/playback-contract.md)
+- [ترشيد استهلاك البيانات وحركة الشبكة](contracts/network-data-conservation-contract.md)
 - [الحملات والشراكات الإعلانية](contracts/advertising-contract.md)
 - [البرامج والحلقات والجدول](contracts/station-content-contract.md)
 - [الحسابات والتعليقات والإشعارات](contracts/account-comments-notifications-contract.md)
