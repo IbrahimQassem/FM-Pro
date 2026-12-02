@@ -36,11 +36,16 @@
 | **قواعد وفهارس Firestore** | التحقق من دعم `HudHudOfficial` والامتثال للأمان | `firebase deploy --only firestore:rules,firestore:indexes` |
 | **قواعد Storage** | حظر الكتابة المباشرة بدون وسيط برمجي خادمي معتمد | `firebase deploy --only storage` |
 | **الوظائف السحابية (Cloud Functions)** | اجتياز اختبارات `npm test` و `npm run lint` (Node 22) | `firebase deploy --only functions` |
-| **الموقع العام (`web_hudhud`)** | `VITE_FIRESTORE_ROOT=HudHudOfficial npm run build` | `firebase deploy --only hosting:hudhud_public` |
+| **الموقع العام (`web_hudhud`)** | `VITE_FIRESTORE_ROOT=HudHudOfficial npm run --prefix web_hudhud build` ثم `node web_hudhud/scripts/verify-release.mjs` | `firebase deploy --only functions:hudhudPublic,hosting:hudhud_public --project sanadev-fm` |
 | **لوحة الإدارة (`web_admin`)** | `VITE_FIRESTORE_ROOT=HudHudOfficial npm run build` | `firebase deploy --only hosting:hudhud_admin` |
 | **مستودع الأكواد (Git)** | التحقق من نظافة بيئة العمل وخلو `flutter analyze` من الأخطاء | `git push origin hudhud_fm` |
 
 ---
+
+في إصدار مقتصر على الموقع العام، تُنشر دالة العرض `hudhudPublic` وهدف
+`hudhud_public` معًا دون بقية المكونات. يربط `pinTag` إصدار الاستضافة الجديد
+بمراجعة العرض؛ لا ينطبق الربط بأثر رجعي. قبل الإصدار، سجّل معرّف إصدار الاستضافة
+ومراجعة العرض المطابقة وتحقّق من إمكانية استعادتهما.
 
 ## 4. ترتيب دورة النشر الإلزامية (Deployment Execution Order)
 
