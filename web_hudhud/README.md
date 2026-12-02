@@ -133,8 +133,11 @@ with Retry-After, without serving a last-known catalog. Location failure keeps
 home/station browsing available without city links; city documents and the sitemap
 return 503 until locations recover. This favors removal
 correctness over cache cost; monitor read volume, latency and function capacity
-before considering a bounded cache with tested invalidation. Client refresh
-failure is visible; no fake catalog replaces the source.
+before considering a bounded cache with tested invalidation. React reuses a valid
+embedded catalog (including empty results) without fetching either list again.
+If only locations failed, React retries locations without rereading stations; if
+the catalog is missing, malformed, or unavailable, it uses the normal client load.
+Client station-load failure is visible; no fake catalog replaces the source.
 
 All canonical, social and sitemap URLs use `https://www.hudhudfm.com`. Existing
 station/program/episode links keep working locally. Program/episode selections

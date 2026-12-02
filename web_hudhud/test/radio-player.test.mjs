@@ -49,6 +49,16 @@ test('primary error and rejection start only one backup; backup failure is termi
  assert.deepEqual(states.at(-1),{stationId:'a',status:'error'});
  assert.equal(audio.length,2); player.dispose();
 });
+test('the backup plays the same station and records listening only once', () => {
+ const {player,audio,states,history}=setup();
+ player.select(station('a')); audio[0].emit('error');
+ assert.equal(audio[0].src,'');
+ assert.equal(audio[1].src,'https://example.test/backup');
+ audio[1].emit('playing'); audio[1].emit('playing');
+ assert.deepEqual(states.at(-1),{stationId:'a',status:'playing'});
+ assert.deepEqual(history,['a']);
+ player.dispose();
+});
 test('stop and dispose invalidate pending work',async()=>{
  const {player,audio,states}=setup();
  player.select(station('a')); player.stop();

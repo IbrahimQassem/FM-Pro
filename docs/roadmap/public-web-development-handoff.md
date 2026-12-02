@@ -13,6 +13,22 @@ real Firebase/provider/push configuration, real streams, Safari, native 200% zoo
 screen-reader testing and the iOS store destination remain external evidence.
 No production data, real messages, deployment, signing or release was performed.
 
+## Catalog read reduction — first slice
+
+- Baseline: the SSR response embedded the catalog, but React fetched both lists
+  again on mount. `main.tsx`, `lib/seo.ts`, and `public-home.tsx` now validate
+  and reuse that response, retry only locations for a location-only outage, and
+  keep not-found routes from mounting a playable station detail. SSR reads and
+  the `no-store` policy are unchanged.
+- Verified locally on Node 22.22: 86 web tests, lint, typecheck, and a `HudHudDev`
+  build with synthetic Firebase configuration. A synthetic Chromium smoke check
+  observed zero browser list requests on complete and empty catalogs, confirmed
+  fresh 404/sitemap removal, and played a local backup after the primary failed.
+  No production savings have been measured.
+- Next: measure browser and SSR traffic separately after release authorization
+  before choosing an SSR query optimization. No deployment or Firebase changes
+  were made in this slice.
+
 ## Delivered behavior
 
 - One player survives SPA station navigation and handles live/episode sources.

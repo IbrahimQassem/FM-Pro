@@ -30,7 +30,7 @@ const loadPublicStations = () => import('./lib/station-repository').then(module 
 import { RadioPlayer, isHttpUrl, type PlaybackState } from '@/lib/radio-player';
 import { recentStation, resolveStreamHealthState, nextStreamHealthChange, streamHealthLabels, type Station } from '@/lib/stations';
 
-import { cityHref, pageModel, updateMetadata, type Catalog, type City } from './lib/seo';
+import { catalogRecovery, cityHref, pageModel, updateMetadata, type CatalogBootstrap, type City } from './lib/seo';
 import { firestoreRoot } from './lib/firestore-environment';
 const loadCities = (stations: Station[]) => import('./lib/city-repository').then(module => module.loadPublicCities(stations));
 
@@ -72,7 +72,7 @@ function rememberSuccessfulPlay(stationId: string, previous: ListeningEntry[]): 
   return next;
 }
 
-export function PublicHome({ loadCatalog = loadPublicStations, loadContent, loadPrograms, loadEpisodes, createAccount, initialCatalog, loadCityCatalog = loadCities, publicPath = location.pathname }: { publicPath?: string; loadCityCatalog?: typeof loadCities; initialCatalog?: Catalog & { status: number }; loadCatalog?: () => Promise<Station[]>; loadContent?: typeof loadStationContent; loadPrograms?: typeof loadProgramsPage; loadEpisodes?: typeof loadEpisodesPage; createAccount?: () => AccountPort } = {}) {
+export function PublicHome({ loadCatalog = loadPublicStations, loadContent, loadPrograms, loadEpisodes, createAccount, initialCatalog, loadCityCatalog = loadCities, publicPath = location.pathname }: { publicPath?: string; loadCityCatalog?: typeof loadCities; initialCatalog?: CatalogBootstrap; loadCatalog?: () => Promise<Station[]>; loadContent?: typeof loadStationContent; loadPrograms?: typeof loadProgramsPage; loadEpisodes?: typeof loadEpisodesPage; createAccount?: () => AccountPort } = {}) {
   const [route, setRoute] = useState(() => location.search + location.hash);
   const [accountOpened, setAccountOpened] = useState(() => location.hash === '#account');
   const params = new URLSearchParams(route.split('#')[0]);
@@ -86,7 +86,7 @@ export function PublicHome({ loadCatalog = loadPublicStations, loadContent, load
   function toggleFavorite(id: string) { const next = toggleId(favorites, id); setFavorites(next); try { localStorage.setItem('hudhud.localFavorites', JSON.stringify(next)); } catch { setStorageMessage('تعذر الحفظ على هذا المتصفح؛ المفضلة متاحة لهذه الجلسة فقط.'); } }
   function clearHistory() { setHistory([]); try { localStorage.removeItem(HISTORY_STORAGE_KEY); localStorage.removeItem(LAST_STATION_STORAGE_KEY); setStorageMessage('تم مسح سجل الاستماع من هذا المتصفح.'); } catch { setStorageMessage('تم مسح العرض؛ تعذر تعديل تخزين المتصفح.'); } }
   const [stations, setStations] = useState<Station[]>(initialCatalog?.stations || []);
-  const [loadState, setLoadState] = useState<LoadState>(initialCatalog?.status === 200 ? 'ready' : initialCatalog?.status === 503 ? 'error' : 'loading');
+  const [loadState, setLoadState] = useState<LoadState>(initialCatalog ? (initialCatalog.status === 503 ? 'error' : 'ready') : 'loading');
   const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [workingOnly, setWorkingOnly] = useState(false);
@@ -130,9 +130,21 @@ export function PublicHome({ loadCatalog = loadPublicStations, loadContent, load
   }, [loadCatalog, loadCityCatalog]);
 
   useEffect(() => {
-    void loadStations();
+    const recovery = catalogRecovery(initialCatalog);
+    if (publicPath !== '/' || recovery === 'none') return;
+    if (recovery === 'cities' && initialCatalog) {
+      // The server already loaded the stations; only the location source failed.
+      const epoch = ++loadEpoch.current;
+      void loadCityCatalog(initialCatalog.stations).then(nextCities => {
+        if (epoch !== loadEpoch.current) return;
+        setCities(nextCities);
+        setCityError(false);
+      }, () => { /* Keep the server's city-unavailable state. */ });
+    } else {
+      void loadStations();
+    }
     return () => { loadEpoch.current++; };
-  }, [loadStations]);
+  }, [initialCatalog, loadCityCatalog, loadStations, publicPath]);
 
   const featuredStations = useMemo(
     () => stations.filter((station) => station.isFeatured),
@@ -206,9 +218,12 @@ export function PublicHome({ loadCatalog = loadPublicStations, loadContent, load
       </header>
 
       <main id="top">
+        {seoPage.status === 404 ? (
+          <section className="content-section"><h1>{seoPage.title}</h1><p>{seoPage.description}</p><a href="?">كل المحطات</a></section>
+        ) : <>
         {seoPage.status !== 200 && !detailId && <section className="content-section"><h1>{seoPage.title}</h1><p>{seoPage.description}</p><a href="?">كل المحطات</a></section>}
         {seoPage.city && <section className="content-section"><h1>{seoPage.title}</h1><p>{seoPage.description}</p></section>}
-        {detailId && loadState === 'ready' && (detailStation ? <FeatureBoundary><Suspense fallback={<p role="status">جارٍ تحميل تفاصيل المحطة…</p>}><StationDetail key={`${detailStation.id}:${params.get('program') || ''}:${params.get('episode') || ''}`} station={detailStation} onPlay={() => playStation(detailStation)} onEpisode={playEpisode} favorite={favorites.includes(detailStation.id)} onFavorite={() => toggleFavorite(detailStation.id)} loadContent={loadContent} loadPrograms={loadPrograms} loadEpisodes={loadEpisodes} /></Suspense></FeatureBoundary> : <section className="content-section" id="station-detail"><h1>المحطة غير متاحة</h1><a href="?">كل المحطات</a></section>)}
+        {detailStation && loadState === 'ready' && <FeatureBoundary><Suspense fallback={<p role="status">جارٍ تحميل تفاصيل المحطة…</p>}><StationDetail key={`${detailStation.id}:${params.get('program') || ''}:${params.get('episode') || ''}`} station={detailStation} onPlay={() => playStation(detailStation)} onEpisode={playEpisode} favorite={favorites.includes(detailStation.id)} onFavorite={() => toggleFavorite(detailStation.id)} loadContent={loadContent} loadPrograms={loadPrograms} loadEpisodes={loadEpisodes} /></Suspense></FeatureBoundary>}
 
         <section className="hero-section" hidden={!!detailId || params.has('city') || seoPage.status !== 200}>
           <div className="hero-copy">
@@ -310,6 +325,7 @@ export function PublicHome({ loadCatalog = loadPublicStations, loadContent, load
           <div><span className="section-eyebrow">هدهد إف إم</span><h2>صوت محلي، بتجربة أبسط.</h2><p>هدهد يجمع المحطات النشطة من الكتالوج الرسمي في مكان واحد. بيانات المحطات تُقرأ مباشرة من المصدر الرسمي للمنصة.</p></div>
           <a className="about-link" href="#top">العودة إلى الأعلى <ChevronLeft size={17} /></a>
         </section>
+        </>}
         <footer className="site-footer content-section">
           <div className="footer-cta-card">
             <div className="footer-cta-copy">

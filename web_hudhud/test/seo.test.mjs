@@ -2,7 +2,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pageModel, publicCities, stationCanonical, cityCanonical, metadataHtml } from '../lib/seo.ts';
+import { catalogRecovery, pageModel, parseCatalogBootstrap, publicCities, stationCanonical, cityCanonical, metadataHtml } from '../lib/seo.ts';
 import { stationFromSnapshot } from '../lib/stations.ts';
 import { publicResponse, renderPage, sitemap, robots } from '../server/render.ts';
 import { catalogReader } from '../server/catalog.ts';
@@ -36,6 +36,32 @@ test('initial Arabic HTML contains public facts and links; markup and JSON are e
   assert.ok(page.html.includes('عدن'));
   assert.ok(!page.html.includes('<!--public-head-->'));
 });
+const bootstrapFrom = html => parseCatalogBootstrap(html.match(/id="public-catalog">([^<]*)<\/script>/)?.[1]);
+
+test('fresh complete server catalogs, including empty and not-found, need no browser list recovery', () => {
+  for (const [path, data, status] of [['/', catalog, 200], ['/', { stations: [], cities: [] }, 200], ['/?station=removed', catalog, 404], ['/?station=test+%26+station&city=aden', catalog, 404]]) {
+    const bootstrap = bootstrapFrom(renderPage(template, url(path), data, 'ready', false).html);
+    assert.equal(bootstrap?.status, status);
+    assert.equal(catalogRecovery(bootstrap), 'none');
+    assert.equal(pageModel(url(path), bootstrap).status, status);
+  }
+});
+
+test('bootstrap recovery distinguishes a location outage from a missing or invalid catalog', () => {
+  const partial = { ...catalog, cities: [], citiesUnavailable: true };
+  const bootstrap = bootstrapFrom(renderPage(template, url('/'), partial, 'ready', false).html);
+  assert.equal(catalogRecovery(bootstrap), 'cities');
+  assert.deepEqual(bootstrap.stations, catalog.stations);
+  const empty = { stations: [], cities: [] };
+  const unavailable = bootstrapFrom(renderPage(template, url('/'), empty, 'error', false).html);
+  assert.equal(unavailable?.status, 503);
+  assert.equal(catalogRecovery(unavailable), 'all');
+  for (const text of [undefined, '{', 'null', '{"status":200}', JSON.stringify({ ...catalog, status: 200, stations: [null] }), JSON.stringify({ ...catalog, status: 200, cities: [{ code: 'aden' }] })]) {
+    assert.equal(parseCatalogBootstrap(text), undefined);
+    assert.equal(catalogRecovery(parseCatalogBootstrap(text)), 'all');
+  }
+});
+
 test('HTTP status, content type, cache policy and removal lifecycle use fresh source', async () => {
   let calls = 0;
   let current = catalog;
@@ -48,6 +74,10 @@ test('HTTP status, content type, cache policy and removal lifecycle use fresh so
   assert.match(removed.headers['X-Robots-Tag'], /noindex/);
   assert.equal(removed.headers['Cache-Control'], 'no-store');
   assert.ok(!removed.body.includes('rel="canonical"'));
+  const removedBootstrap = bootstrapFrom(removed.body);
+  assert.equal(removedBootstrap?.status, 404);
+  assert.deepEqual(removedBootstrap.stations, []);
+  assert.equal(catalogRecovery(removedBootstrap), 'none');
   assert.equal(calls, 2);
   for (const path of ['/missing', '/?station=', '/?station=..', '/?city=missing', '/?station=x&station=y', '/?station=x&city=aden']) assert.equal((await publicResponse(path, template, reader, false)).status, 404);
   const failure = await publicResponse('/', template, async () => { throw Error('unavailable'); }, false);

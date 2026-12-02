@@ -2,9 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PublicHome } from '@/public-home';
 import '@/styles.css';
-import type { Catalog } from './lib/seo';
+import { parseCatalogBootstrap } from './lib/seo';
+
 const initial = document.getElementById('public-catalog');
-const initialCatalog = initial ? JSON.parse(initial.textContent || '{}') as Catalog & { status: number } : undefined;
+const initialCatalog = parseCatalogBootstrap(initial?.textContent);
 initial?.remove();
 
 const root = document.getElementById('root');
