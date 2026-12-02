@@ -2,8 +2,8 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pageModel, publicCities, stationCanonical, cityCanonical, metadataHtml } from '../lib/seo.ts';
-import { stationFromSnapshot } from '../lib/stations.ts';
+import { catalogRecovery, pageModel, parseCatalogBootstrap, publicCities, stationCanonical, cityCanonical, metadataHtml } from '../lib/seo.ts';
+import { isWorkingStream, resolveStreamHealthState, stationFromSnapshot } from '../lib/stations.ts';
 import { publicResponse, renderPage, sitemap, robots } from '../server/render.ts';
 import { catalogReader } from '../server/catalog.ts';
 const station = stationFromSnapshot({ id: 'test & station', data: () => ({ name: 'محطة اختبار', description: 'وصف عام للاختبار', isActive: true, countryCode: 'YE', countryNameAr: 'اليمن', cityCode: 'aden', cityNameAr: 'عدن' }) });
@@ -36,6 +36,32 @@ test('initial Arabic HTML contains public facts and links; markup and JSON are e
   assert.ok(page.html.includes('عدن'));
   assert.ok(!page.html.includes('<!--public-head-->'));
 });
+const bootstrapFrom = html => parseCatalogBootstrap(html.match(/id="public-catalog">([^<]*)<\/script>/)?.[1]);
+
+test('fresh complete server catalogs, including empty and not-found, need no browser list recovery', () => {
+  for (const [path, data, status] of [['/', catalog, 200], ['/', { stations: [], cities: [] }, 200], ['/?station=removed', catalog, 404], ['/?station=test+%26+station&city=aden', catalog, 404]]) {
+    const bootstrap = bootstrapFrom(renderPage(template, url(path), data, 'ready', false).html);
+    assert.equal(bootstrap?.status, status);
+    assert.equal(catalogRecovery(bootstrap), 'none');
+    assert.equal(pageModel(url(path), bootstrap).status, status);
+  }
+});
+
+test('bootstrap recovery distinguishes a location outage from a missing or invalid catalog', () => {
+  const partial = { ...catalog, cities: [], citiesUnavailable: true };
+  const bootstrap = bootstrapFrom(renderPage(template, url('/'), partial, 'ready', false).html);
+  assert.equal(catalogRecovery(bootstrap), 'cities');
+  assert.deepEqual(bootstrap.stations, catalog.stations);
+  const empty = { stations: [], cities: [] };
+  const unavailable = bootstrapFrom(renderPage(template, url('/'), empty, 'error', false).html);
+  assert.equal(unavailable?.status, 503);
+  assert.equal(catalogRecovery(unavailable), 'all');
+  for (const text of [undefined, '{', 'null', '{"status":200}', JSON.stringify({ ...catalog, status: 200, stations: [null] }), JSON.stringify({ ...catalog, status: 200, cities: [{ code: 'aden' }] })]) {
+    assert.equal(parseCatalogBootstrap(text), undefined);
+    assert.equal(catalogRecovery(parseCatalogBootstrap(text)), 'all');
+  }
+});
+
 test('HTTP status, content type, cache policy and removal lifecycle use fresh source', async () => {
   let calls = 0;
   let current = catalog;
@@ -48,6 +74,10 @@ test('HTTP status, content type, cache policy and removal lifecycle use fresh so
   assert.match(removed.headers['X-Robots-Tag'], /noindex/);
   assert.equal(removed.headers['Cache-Control'], 'no-store');
   assert.ok(!removed.body.includes('rel="canonical"'));
+  const removedBootstrap = bootstrapFrom(removed.body);
+  assert.equal(removedBootstrap?.status, 404);
+  assert.deepEqual(removedBootstrap.stations, []);
+  assert.equal(catalogRecovery(removedBootstrap), 'none');
   assert.equal(calls, 2);
   for (const path of ['/missing', '/?station=', '/?station=..', '/?city=missing', '/?station=x&station=y', '/?station=x&city=aden']) assert.equal((await publicResponse(path, template, reader, false)).status, 404);
   const failure = await publicResponse('/', template, async () => { throw Error('unavailable'); }, false);
@@ -69,6 +99,36 @@ test('cities require active Yemen reference and matching catalog', () => {
   assert.deepEqual(publicCities([d({}), d({})], [station]), catalog.cities);
   for (const patch of [{ isActive: false }, { countryCode: 'XX' }, { cityCode: 'missing' }, { cityNameAr: '' }]) assert.deepEqual(publicCities([d(patch)], [station]), []);
 });
+test('next public document and sitemap omit an unpublished station while kept stations retain their stream sources', async () => {
+  let published = true;
+  const document = (collection, id, fields) => ({
+    name: `projects/demo/databases/(default)/documents/HudHudOfficial/${collection}/${collection}/${id}`,
+    fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
+      key, typeof value === 'boolean' ? { booleanValue: value } : { stringValue: value },
+    ])),
+  });
+  const location = { countryCode: 'YE', cityCode: 'aden', cityNameAr: 'عدن', isActive: true };
+  const reader = catalogReader('demo-project', 'HudHudOfficial', async path => Response.json({
+    documents: path.pathname.endsWith('/locations/locations') ? [document('locations', 'aden', location)] : [
+      document('stations', 'removed', { ...location, name: 'محطة مخفية', isActive: published, streamUrl: 'https://example.invalid/removed' }),
+      document('stations', 'kept', { ...location, name: 'محطة مستمرة', streamUrl: 'https://example.invalid/primary', backupStreamUrl: 'https://example.invalid/backup' }),
+    ],
+  }));
+  const readPage = path => publicResponse(path, template, reader, false);
+  assert.equal((await readPage('/?station=removed')).status, 200);
+  published = false;
+  const removed = await readPage('/?station=removed');
+  assert.equal(removed.status, 404);
+  assert.equal(removed.headers['Cache-Control'], 'no-store');
+  assert.doesNotMatch(removed.body, /example\.invalid\/removed|محطة مخفية/);
+  const home = await readPage('/');
+  assert.doesNotMatch(home.body, /example\.invalid\/removed|محطة مخفية/);
+  assert.match(home.body, /example\.invalid\/primary/);
+  assert.match(home.body, /example\.invalid\/backup/);
+  const xml = await readPage('/sitemap.xml');
+  assert.doesNotMatch(xml.body, /station=removed/);
+  assert.match(xml.body, /station=kept/);
+});
 test('anonymous REST reader paginates, filters inactive/deleting docs and never caches failures', async () => {
   const doc = (id, fields) => ({ name: `projects/demo/databases/(default)/documents/HudHudDev/stations/stations/${id}`, fields });
   const active = { name: { stringValue: 'اختبار' }, isActive: { booleanValue: true }, countryCode: { stringValue: 'YE' }, cityCode: { stringValue: 'aden' }, cityNameAr: { stringValue: 'عدن' } };
@@ -88,9 +148,33 @@ test('anonymous REST reader paginates, filters inactive/deleting docs and never 
   await assert.rejects(catalogReader('demo-project', 'HudHudDev', async () => new Response('', { status: 403 }))());
   assert.throws(() => catalogReader('demo-project', 'legacy'));
 });
+test('REST catalog reader preserves timestampValue health metadata for SSR bootstrap reuse', async () => {
+  const now = Date.parse('2026-12-02T17:00:00.000Z');
+  const doc = {
+    name: 'projects/demo/databases/(default)/documents/HudHudDev/stations/stations/healthy',
+    fields: {
+      name: { stringValue: 'محطة سليمة' },
+      isActive: { booleanValue: true },
+      streamUrl: { stringValue: 'https://radio.example/live' },
+      healthStatus: { stringValue: 'online' },
+      consecutiveFailures: { integerValue: '0' },
+      lastCheckedAt: { timestampValue: '2026-12-02T16:50:00.000Z' },
+    },
+  };
+  const reader = catalogReader('demo-project', 'HudHudDev', async path =>
+    path.pathname.includes('/locations/') ? Response.json({ documents: [] }) : Response.json({ documents: [doc] }));
+  const loaded = await reader();
+  assert.equal(loaded.stations.length, 1);
+  const bootstrap = bootstrapFrom(renderPage(template, url('/'), loaded, 'ready', false).html);
+  assert.equal(catalogRecovery(bootstrap), 'none');
+  assert.equal(resolveStreamHealthState(bootstrap.stations[0], now), 'available');
+  assert.equal(isWorkingStream(bootstrap.stations[0], now), true);
+});
 test('public Hosting uses dynamic function while admin remains unchanged', async () => {
   const config = JSON.parse(await readFile(new URL('../../firebase.json', import.meta.url)));
-  assert.equal(config.hosting.find(h => h.target === 'hudhud_public').rewrites[0].function.functionId, 'hudhudPublic');
+  const publicRewrite = config.hosting.find(h => h.target === 'hudhud_public').rewrites[0].function;
+  assert.equal(publicRewrite.functionId, 'hudhudPublic');
+  assert.equal(publicRewrite.pinTag, true);
   assert.equal(config.hosting.find(h => h.target === 'hudhud_admin').rewrites[0].destination, '/index.html');
 });
 test('catalog reading has a hard page bound and a real timeout; no partial success', async () => {

@@ -133,8 +133,11 @@ with Retry-After, without serving a last-known catalog. Location failure keeps
 home/station browsing available without city links; city documents and the sitemap
 return 503 until locations recover. This favors removal
 correctness over cache cost; monitor read volume, latency and function capacity
-before considering a bounded cache with tested invalidation. Client refresh
-failure is visible; no fake catalog replaces the source.
+before considering a bounded cache with tested invalidation. React reuses a valid
+embedded catalog (including empty results) without fetching either list again.
+If only locations failed, React retries locations without rereading stations; if
+the catalog is missing, malformed, or unavailable, it uses the normal client load.
+Client station-load failure is visible; no fake catalog replaces the source.
 
 All canonical, social and sitemap URLs use `https://www.hudhudfm.com`. Existing
 station/program/episode links keep working locally. Program/episode selections
@@ -157,8 +160,16 @@ of training choices. There is no llms.txt or promise of indexing/ranking. Refere
 The previous Hosting-only static deployment is insufficient. After separate
 release authorization, rebuild with `VITE_FIRESTORE_ROOT=HudHudOfficial`; publish
 the `hudhudPublic` function and `hudhud_public` Hosting resources together. The
-Hosting rewrite uses `pinTag` so the renderer revision and assets roll back
-together; see [Firebase function rewrites](https://firebase.google.com/docs/hosting/functions).
+public Hosting rewrite uses `pinTag` to bind each new Hosting version to its
+renderer revision; see [Firebase function rewrites](https://firebase.google.com/docs/hosting/functions).
+
+Before publishing, record the live public Hosting release and version IDs, and
+verify the matching `hudhudPublic` Cloud Run revision is available. Roll back to
+the recorded public Hosting release. If its rewrite is pinned, verify the tag
+still points to the recorded revision. Pinning is not retroactive: if the
+recorded release is unpinned, restore the recorded renderer's Cloud Run traffic
+as well. Verify that the restored HTML references assets served by that Hosting
+release. Do not proceed with publication if either restoration path is unverified.
 The public predeploy guard rejects a development build or static index that would
 bypass rendering. The deployed function also refuses a development-root bundle.
 Do not deploy other functions with an unverified public renderer artifact.

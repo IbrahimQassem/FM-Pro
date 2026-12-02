@@ -6,6 +6,33 @@ export const homeTitle = 'هدهد إف إم — إذاعات اليمن كله�
 export const homeDescription = 'اكتشف المحطات النشطة في هدهد إف إم، وتصفح معلوماتها واستمع إلى البث المباشر.';
 export type City = { code: string; name: string };
 export type Catalog = { stations: Station[]; cities: City[]; citiesUnavailable?: boolean };
+export type CatalogBootstrap = Catalog & { status: 200 | 404 | 503 };
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function parseCatalogBootstrap(text: string | null | undefined): CatalogBootstrap | undefined {
+  if (!text) return;
+  try {
+    const data: unknown = JSON.parse(text);
+    if (!record(data) || (data.status !== 200 && data.status !== 404 && data.status !== 503) ||
+        (data.citiesUnavailable !== undefined && typeof data.citiesUnavailable !== 'boolean') ||
+        !Array.isArray(data.stations) || !Array.isArray(data.cities)) return;
+    if (!data.stations.every(s => record(s) && validId(s.id) && s.isActive === true &&
+      ['name', 'nameEn', 'tagline', 'description', 'streamUrl', 'backupStreamUrl', 'logoUrl', 'thumbnailUrl', 'frequency', 'countryCode', 'countryNameAr', 'cityCode', 'cityNameAr'].every(key => typeof s[key] === 'string') &&
+      record(s.stats)) || !data.cities.every(c => record(c) && validId(c.code) && typeof c.name === 'string')) return;
+    return data as CatalogBootstrap;
+  } catch {
+    // A missing or malformed bootstrap must not prevent the client fallback.
+  }
+}
+
+export function catalogRecovery(bootstrap?: CatalogBootstrap): 'all' | 'cities' | 'none' {
+  if (!bootstrap || bootstrap.status === 503) return 'all';
+  return bootstrap.citiesUnavailable ? 'cities' : 'none';
+}
+
 export const cityHref = (code: string) => `?${new URLSearchParams({ city: code })}#stations`;
 export const stationCanonical = (id: string) => `${canonicalOrigin}/${stationHref(id).split('#')[0]}`;
 export const cityCanonical = (code: string) => `${canonicalOrigin}/${cityHref(code).split('#')[0]}`;

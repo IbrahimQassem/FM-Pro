@@ -2,12 +2,13 @@ import { stationFromSnapshot, sortStations } from '../lib/stations.ts';
 import { publicCities, type Catalog } from '../lib/seo.ts';
 import { validId } from '../lib/discovery.ts';
 
-type Value = { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number; mapValue?: { fields?: Record<string, Value> } };
+type Value = { stringValue?: string; booleanValue?: boolean; integerValue?: string; doubleValue?: number; timestampValue?: string; mapValue?: { fields?: Record<string, Value> } };
 function decode(value: Value): unknown {
   if ('stringValue' in value) return value.stringValue;
   if ('booleanValue' in value) return value.booleanValue;
   if ('integerValue' in value) return Number(value.integerValue);
   if ('doubleValue' in value) return value.doubleValue;
+  if ('timestampValue' in value) return value.timestampValue;
   if (value.mapValue) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([key, item]) => [key, decode(item)]));
   return null;
 }
