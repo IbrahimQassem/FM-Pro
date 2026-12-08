@@ -87,7 +87,7 @@ export function RelationPicker({
 }) {
   const [options, setOptions] = useState<Option[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot>();
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(true);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
   const [lookup, setLookup] = useState('');
@@ -134,39 +134,26 @@ export function RelationPicker({
   }, [firestore, kind, selected]);
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      setBusy(true);
-      setMessage('');
-      try {
-        const base = collection(firestore, `${firestoreRoot}/${kind}/${kind}`);
-        let lastDoc: QueryDocumentSnapshot | undefined = undefined;
-        const all: Option[] = [];
-        let hasMore = true;
-        while (hasMore && !cancelled) {
-          const s = await getDocsFromServer(
-            query(
-              base,
-              orderBy(documentId()),
-              ...(lastDoc ? [startAfter(lastDoc)] : []),
-              limit(100),
-            ),
-          );
-          if (cancelled) return;
-          all.push(...s.docs.map((d) => ({ id: d.id, data: d.data() })));
-          lastDoc = s.docs.at(-1);
-          hasMore = s.size === 100;
-        }
+    getDocsFromServer(
+      query(
+        collection(firestore, `${firestoreRoot}/${kind}/${kind}`),
+        orderBy(documentId()),
+        limit(50),
+      ),
+    )
+      .then((s) => {
         if (!cancelled) {
-          setOptions(all);
-          setCursor(lastDoc);
-          setMore(false);
+          setOptions(s.docs.map((d) => ({ id: d.id, data: d.data() })));
+          setCursor(s.docs.at(-1));
+          setMore(s.size === 50);
         }
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) setMessage('تعذر تحميل الخيارات. أعد المحاولة.');
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setBusy(false);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
@@ -251,7 +238,7 @@ export function RelationPicker({
         <input
           type="text"
           className="w-full rounded-xl border bg-background px-3 py-2 text-xs focus-visible:outline-2 focus-visible:outline-ring"
-          placeholder={`بحث في جميع ${label} (${options.length.toLocaleString('ar-YE')})…`}
+          placeholder={`تصفية ${label} المحمّلة (${options.length.toLocaleString('ar-YE')})…`}
           value={filterQuery}
           onChange={(e) => setFilterQuery(e.target.value)}
         />
@@ -278,7 +265,7 @@ export function RelationPicker({
           if (v) onSelect(v);
         }}
       >
-        <option value="">اختر {label} {options.length > 0 ? `(إجمالي: ${options.length.toLocaleString('ar-YE')})` : ''}</option>
+        <option value="">اختر {label}</option>
         {selected && !filteredOptions.some((o) => optionValue(o) === selected) && (
           <option value={selected}>
             {currentLabel?.value === selected ? currentLabel.label : selected} —

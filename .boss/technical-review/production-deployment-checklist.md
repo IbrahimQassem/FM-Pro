@@ -1,10 +1,10 @@
 # HudHud FM — Production Deployment Checklist & Rollback Plan
-**Version:** 3.2.0 (Build 38)  
-**Target Firebase Project:** `sanadev-fm`  
-**Hosting Targets:**  
-- Web Admin: `hudhud_admin` (`https://hudhud-fm-admin-sanadev.web.app`)  
-- Web Listener: `hudhud_public` (`https://sanadev-fm.web.app`)  
-**Status:** **ALL CLOUD PRODUCTION SUBSYSTEMS FULLY DEPLOYED & LIVE ON SANADEV-FM (100% OPERATIONAL)**  
+**Version:** 3.3.0 (Build 38)
+**Target Firebase Project:** `sanadev-fm`
+**Hosting Targets:**
+- Web Admin: `hudhud_admin` (`https://hudhud-fm-admin-sanadev.web.app`)
+- Web Listener: `hudhud_public` (`https://sanadev-fm.web.app`)
+**Status:** **ALL CLOUD PRODUCTION SUBSYSTEMS DEPLOYED & SMOKE-VERIFIED ON SANADEV-FM**
 
 ---
 
@@ -35,57 +35,51 @@ flowchart TD
 
 ## 2. Pre-Deployment Prerequisites & CLI Environment Audit
 
-- [x] **Working tree clean & verified:** All tests passing on branch `hudhud_fm` (Git HEAD: `10fd50998b6f07129189eb3a4f35ff7749dbafe7`).
-- [x] **Automated test verification:** 100% green with 1,650 unique tests passing (documented in `test-evidence.md`).
+- [x] **Base commit & Phase 1 remediations verified:** Built and deployed from `hudhud_fm` base `6449ad7` with local Phase 1 `web_admin` (C03/B11 bounded queries/export, R10 email privacy) and `web_hudhud`/`firebase.json` release-freshness predeploy guard fixes (working tree contains these uncommitted changes).
+- [x] **Automated test & lint verification:** `functions` (`415/415` tests + `node --check`), `web_admin` (`116` unit tests passed, `25` emulator tests skipped + `oxlint` `0` warnings/`0` errors), `web_hudhud` (`89/89` tests + `tsc --noEmit` + `oxlint` `0` warnings/`0` errors), `./tool/verify-governance.sh`, and `node web_hudhud/scripts/verify-release.mjs` all passed. Local Firebase Emulator suites (`emulators:*`) were not re-run due to missing Java 21+ on host `PATH`.
 - [x] **Firebase CLI authenticated session:** Verified active account `abrahimsharah99@gmail.com`.
-- [x] **Active Firebase project:** Verified `sanadev-fm` (`firebase use` confirmed).
-- [x] **Hosting targets configured:** `hudhud_admin` -> `hudhud-fm-admin-sanadev`, `hudhud_public` -> `sanadev-fm`.
-- [x] **Explicit Human Authorization Granted:** Executed under user instruction `publish all`.
+- [x] **Active Firebase project:** Verified `sanadev-fm`.
+- [x] **Hosting targets configured:** `hudhud_admin` -> `hudhud-fm-admin-sanadev`, `hudhud_public` -> `sanadev-fm` (with `pinTag: true` on `hudhudPublic`).
+- [x] **Explicit Human Authorization Granted:** Executed under user confirmation (`confirmed u run`).
 
 ---
 
 ## 3. Staged Deployment Procedure & Live Execution Results
 
-### Stage 1: Firestore Security Rules & Compound Indexes
-**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm` (100% GREEN)**  
-**Execution Timestamp:** 2026-10-27 16:56 UTC  
+### Stage 1: Firestore Security Rules, Compound Indexes & Storage Rules
+**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm`**
+**Execution Timestamp:** 2026-12-08 21:45 UTC (`2026-12-09 00:45 +03:00`)
 **Deployed Artifacts:**
-- `firestore.rules`: Security Rules released and verified live.
-- `firestore.indexes.json`: 14 composite indexes + 7 collection-group field overrides deployed successfully.
+- `firestore.rules`: Security Rules compiled and released.
+- `firestore.indexes.json`: Composite indexes and collection-group field overrides deployed.
+- `storage.rules`: Storage rules compiled and released.
 
 #### Live Verification Results:
-- **Unauthenticated Fail-Closed Check:** GET `HudHudOfficial/stationPrivate/stations/test` returned `permission-denied` (Code 7) as required.
-- **Public Playback Access Check:** GET `HudHudOfficial/stations/stations/test` succeeded with 0 permission errors.
-- **Super Admin Metadata Loading:** Rules allowing `isSuperAdmin()` to read `stationPrivate/stations` are now active on `sanadev-fm`, unblocking station editing in `web_admin`.
-- **Index State on Remote:** Confirmed registered on `sanadev-fm` via `firebase firestore:indexes --project sanadev-fm`.
+- **Unauthenticated Fail-Closed Check:** REST GET `HudHudOfficial/stationPrivate/stations/nonexistent-smoke-check` returned HTTP `403`.
 
 ---
 
-### Stage 2: Cloud Functions Deployment
-**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm` (100% GREEN)**  
-**Execution Timestamp:** 2026-10-27 17:23 UTC  
+### Stage 2 & Stage 4: Cloud Functions + Paired Web Public Listener Deployment (`functions` + `hudhud_public`)
+**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm`**
+**Hosting URL:** [`https://sanadev-fm.web.app`](https://sanadev-fm.web.app)
+**Execution Timestamp:** 2026-12-08 21:51 UTC (`2026-12-09 00:51 +03:00`)
 **Deployed Functions (32 Functions Total):**
 - **Callables:** `adminSaveContent`, `adminDeleteContent`, `adminReviewReport`, `adminGetUserCount`, `adminUploadImage`, `adminAssignStationAccess`, `adminBroadcastNotification`, `adminMigrateLegacyUsers`, `adminSetUserPassword`, `adminToggleUserDisabled`, `advertisingAdmin`, `deleteAccountData`, `ensureAccountProfile`, `requestEmailVerificationCode`, `setStationSubscription`, `unregisterStationAlertDevice`, `verifyEmailCode`, `updateAccountProfile`.
 - **Background Triggers & Schedulers:** `checkStationsStreamHealth`, `cleanupAdDeliveries`, `cleanupProfileImages`, `cleanupUnverifiedAccounts`, `countEpisodeComments`, `deliverEpisodeAlerts`, `ingestPodcastFeeds`, `moderateEpisodeComment`, `notifyUpcomingPrograms`, `queuePublishedEpisodeAlert`, `recordAdEvent`, `registerStationAlertDevice`, `serveAds`.
-- **Public SSR Web Engine:** `hudhudPublic` (serving `https://hudhudpublic-dxqezok6za-uc.a.run.app`).
+- **Public SSR Web Engine:** `hudhudPublic` (`https://hudhudpublic-dxqezok6za-uc.a.run.app`, pinned via `pinTag: true` on `hudhud_public`).
+**Deployed Artifacts:** Client bundle (`web_hudhud/dist`) + SSR renderer (`functions/public-web/`) built with `VITE_FIRESTORE_ROOT=HudHudOfficial`. Both `functions` and `hosting[hudhud_public]` predeploy `verify-release.mjs` guards passed.
+**Live Verification Results:**
+- `GET https://sanadev-fm.web.app/` -> HTTP `200`, `Cache-Control: no-store`, `#public-catalog` present, all 4 referenced `/assets/*` resources returned HTTP `200`.
+- `GET https://sanadev-fm.web.app/?station=nonexistent-smoke-check` -> HTTP `404`, `Cache-Control: no-store`, `X-Robots-Tag: noindex, follow`.
 
 ---
 
 ### Stage 3: Web Admin Deployment (`hudhud_admin`)
-**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm` (100% GREEN)**  
-**Hosting URL:** [`https://hudhud-fm-admin-sanadev.web.app`](https://hudhud-fm-admin-sanadev.web.app)  
-**HTTP Response:** `HTTP/2 200 OK`  
-**Execution Timestamp:** 2026-10-27 17:24 UTC  
-**Deployed Artifacts:** Production bundle built with `VITE_FIRESTORE_ROOT=HudHudOfficial` (Vite 8.3.4).
-
----
-
-### Stage 4: Web Public Listener Deployment (`hudhud_public`)
-**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm` (100% GREEN)**  
-**Hosting URL:** [`https://sanadev-fm.web.app`](https://sanadev-fm.web.app)  
-**HTTP Response:** `HTTP/2 200 OK` (Dynamic SSR via Cloud Run)  
-**Execution Timestamp:** 2026-10-27 17:24 UTC  
-**Deployed Artifacts:** Client bundle + SSR renderer built with `VITE_FIRESTORE_ROOT=HudHudOfficial`. Predeploy verification script `node web_hudhud/scripts/verify-release.mjs` passed cleanly.
+**Status:** **DEPLOYED & VERIFIED LIVE ON `sanadev-fm`**
+**Hosting URL:** [`https://hudhud-fm-admin-sanadev.web.app`](https://hudhud-fm-admin-sanadev.web.app)
+**HTTP Response:** `HTTP 200`
+**Execution Timestamp:** 2026-12-08 21:52 UTC (`2026-12-09 00:52 +03:00`)
+**Deployed Artifacts:** Production bundle (`web_admin/dist`) built with `VITE_FIRESTORE_ROOT=HudHudOfficial` (Vite 8.2.2).
 
 ---
 

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hudhud_fm/app/providers.dart';
+import 'package:hudhud_fm/features/player/presentation/controllers/station_player_state.dart';
 import 'package:hudhud_fm/features/player/presentation/widgets/mini_player.dart';
 import 'package:hudhud_fm/features/player/presentation/widgets/now_playing_sheet.dart';
+import 'package:hudhud_fm/l10n/generated/app_localizations.dart';
 import '../../../support/development_fixtures.dart';
 
 void main() {
@@ -62,6 +64,10 @@ void main() {
 
     // Verify NowPlayingSheet content
     expect(find.byType(NowPlayingSheet), findsOneWidget);
+    expect(
+      find.text('على الهواء الآن — ${reviewStation.name}'),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
     expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
     expect(find.byIcon(Icons.share_rounded), findsOneWidget);
@@ -199,5 +205,41 @@ void main() {
     expect(find.byIcon(Icons.timer_off_outlined), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets(
+      'MiniPlayer displays on-air station label in Arabic and English when playing',
+      (tester) async {
+    Widget buildMiniPlayer(Locale locale) {
+      return MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          bottomNavigationBar: MiniPlayer(
+            state: StationPlayerState(
+              station: reviewStation,
+              status: StationPlaybackStatus.playing,
+            ),
+            onToggle: () {},
+            onStop: () {},
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildMiniPlayer(const Locale('ar')));
+    await tester.pump();
+    expect(
+      find.text('على الهواء الآن — ${reviewStation.name}'),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(buildMiniPlayer(const Locale('en')));
+    await tester.pump();
+    expect(
+      find.text('On air now — ${reviewStation.name}'),
+      findsOneWidget,
+    );
   });
 }

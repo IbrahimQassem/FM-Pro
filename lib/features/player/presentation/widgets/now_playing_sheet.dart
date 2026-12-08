@@ -47,7 +47,7 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (TickerMode.valuesOf(context).enabled) {
+    if (TickerMode.of(context)) {
       if (!_pulseController.isAnimating) {
         _pulseController.repeat(reverse: true);
       }
@@ -173,6 +173,8 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet>
     _syncCountdownTimer(state.hasSleepTimer);
 
     final station = state.station!;
+    final stationName =
+        station.name.trim().isNotEmpty ? station.name.trim() : strings.appName;
     final isFavorite = favoritesState.isFavorite(station.id);
     final isPlaying = state.status == StationPlaybackStatus.playing;
     final isLoading = state.status == StationPlaybackStatus.loading;
@@ -232,7 +234,10 @@ class _NowPlayingSheetState extends ConsumerState<NowPlayingSheet>
                           child: Column(
                             children: [
                               Text(
-                                strings.nowPlaying,
+                                strings.nowPlaying(stationName),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall

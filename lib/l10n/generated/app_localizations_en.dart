@@ -677,7 +677,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connecting => 'Connecting to the stream…';
 
   @override
-  String get nowPlaying => 'Now playing';
+  String nowPlaying(String stationName) {
+    return 'On air now — $stationName';
+  }
 
   @override
   String get playbackPaused => 'Playback paused';

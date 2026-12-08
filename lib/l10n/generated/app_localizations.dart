@@ -1247,8 +1247,8 @@ abstract class AppLocalizations {
   /// No description provided for @nowPlaying.
   ///
   /// In en, this message translates to:
-  /// **'Now playing'**
-  String get nowPlaying;
+  /// **'On air now — {stationName}'**
+  String nowPlaying(String stationName);
 
   /// No description provided for @playbackPaused.
   ///

@@ -23,6 +23,9 @@ class MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = state.title;
     final strings = AppLocalizations.of(context);
+    final stationName = state.station?.name.trim().isNotEmpty == true
+        ? state.station!.name.trim()
+        : (title.trim().isNotEmpty ? title.trim() : strings.appName);
     final colors = Theme.of(context).colorScheme;
     final isLoading = state.status == StationPlaybackStatus.loading;
     final isPlaying = state.status == StationPlaybackStatus.playing;
@@ -81,7 +84,7 @@ class MiniPlayer extends StatelessWidget {
                                           state.streamTitle!.trim().isNotEmpty)
                                       ? state.streamTitle!
                                       : isPlaying
-                                          ? strings.nowPlaying
+                                          ? strings.nowPlaying(stationName)
                                           : strings.playbackPaused,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

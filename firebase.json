@@ -1,6 +1,9 @@
 {
   "functions": {
-    "source": "functions"
+    "source": "functions",
+    "predeploy": [
+      "node web_hudhud/scripts/verify-release.mjs"
+    ]
   },
   "firestore": {
     "rules": "firestore.rules",

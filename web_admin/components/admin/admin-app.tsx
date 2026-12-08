@@ -1222,7 +1222,7 @@ function ResourcePage({
             {cached
               ? 'نسخة مخزنة — قد لا تعكس أحدث البيانات'
               : 'بيانات البيئة المحددة'}{' '}
-            {resource === 'reports' && `· الصفحة ${displayedPage.toLocaleString('ar-YE')}`}
+            · الصفحة {displayedPage.toLocaleString('ar-YE')}
           </span>
           <Button
             variant="outline"
@@ -1283,35 +1283,33 @@ function ResourcePage({
           pageEvaluationTime={pageEvaluationTime}
         />
       )}
-      {resource === 'reports' && (
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            variant="outline"
-            disabled={loading || !cursors.length}
-            onClick={() => {
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          variant="outline"
+          disabled={loading || !cursors.length}
+          onClick={() => {
+            setLoading(true);
+            setCursors((c) => c.slice(0, -1));
+          }}
+        >
+          الصفحة السابقة
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          حتى ٥٠ سجلاً في صفحة الخادم · الصفحة {displayedPage.toLocaleString('ar-YE')}
+        </span>
+        <Button
+          variant="outline"
+          disabled={!resourcePageCanAdvance({ loading, hasMore: more, cursor: last, cached })}
+          onClick={() => {
+            if (last && resourcePageCanAdvance({ loading, hasMore: more, cursor: last, cached })) {
               setLoading(true);
-              setCursors((c) => c.slice(0, -1));
-            }}
-          >
-            الصفحة السابقة
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            حتى ٥٠ سجلاً في صفحة الخادم · الصفحة {displayedPage.toLocaleString('ar-YE')}
-          </span>
-          <Button
-            variant="outline"
-            disabled={!resourcePageCanAdvance({ loading, hasMore: more, cursor: last, cached })}
-            onClick={() => {
-              if (last && resourcePageCanAdvance({ loading, hasMore: more, cursor: last, cached })) {
-                setLoading(true);
-                setCursors((c) => [...c, last]);
-              }
-            }}
-          >
-            الصفحة التالية
-          </Button>
-        </div>
-      )}
+              setCursors((c) => [...c, last]);
+            }
+          }}
+        >
+          الصفحة التالية
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1717,63 +1715,6 @@ function ResourceView({
   >('all');
   const [sortBy, setSortBy] = useState('newest');
 
-  const [allRecords, setAllRecords] = useState<AdminRecord[] | null>(null);
-  const [loadingAllRecords, setLoadingAllRecords] = useState(false);
-
-  const queryStatusField = queryOptions.statusField;
-  const queryStatusMatch = queryOptions.statusMatch;
-  const queryParent = queryOptions.parent;
-  const queryReportType = queryOptions.reportType;
-
-  useEffect(() => {
-    let active = true;
-    setLoadingAllRecords(true);
-    setAllRecords(null);
-    (async () => {
-      try {
-        let cursor: string | undefined = undefined;
-        const all: AdminRecord[] = [];
-        let exhausted = false;
-        while (!exhausted && active) {
-          const batch = await readResourceBatch(firestore, definition.key, {
-            statusField: queryStatusField,
-            statusMatch: queryStatusMatch,
-            parent: queryParent,
-            reportType: queryReportType,
-            cursor,
-          });
-          if (!active) return;
-          all.push(...batch.records);
-          cursor = batch.cursor;
-          exhausted = batch.exhausted || !cursor;
-        }
-        if (!active) return;
-        const labels = await loadRelationLabels(firestore, firestoreRoot, definition.key, all);
-        if (!active) return;
-        const hydrated = all.map((record) => ({
-          ...record,
-          relationLabel: labels.get(record.path),
-        }));
-        setAllRecords(hydrated);
-      } catch (err) {
-        console.error(`Failed to load all ${definition.key}:`, err);
-      } finally {
-        if (active) setLoadingAllRecords(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [
-    firestore,
-    definition.key,
-    queryRevision,
-    queryStatusField,
-    queryStatusMatch,
-    queryParent,
-    queryReportType,
-  ]);
-
   const featureCounts = useMemo(() => {
     if (definition.key !== 'stations') {
       return { healthy: 0, live: 0, featured: 0, verified: 0, stopped: 0 };
@@ -1783,8 +1724,7 @@ function ResourceView({
     let featured = 0;
     let verified = 0;
     let stopped = 0;
-    const target = allRecords ?? records;
-    for (const r of target) {
+    for (const r of records) {
       if (isHealthyStream(r.data, pageEvaluationTime)) healthy++;
       if (r.data.isLive === true) live++;
       if (r.data.isFeatured === true) featured++;
@@ -1799,7 +1739,7 @@ function ResourceView({
       }
     }
     return { healthy, live, featured, verified, stopped };
-  }, [definition.key, records, allRecords, pageEvaluationTime]);
+  }, [definition.key, records, pageEvaluationTime]);
 
   const userRoleCounts = useMemo(() => {
     if (definition.key !== 'users') {
@@ -1809,8 +1749,7 @@ function ResourceView({
     let station_admin = 0;
     let moderator = 0;
     let listener = 0;
-    const target = allRecords ?? records;
-    for (const r of target) {
+    for (const r of records) {
       const role = typeof r.data.role === 'string' ? r.data.role : 'listener';
       if (role === 'super_admin') super_admin++;
       else if (role === 'station_admin') station_admin++;
@@ -1818,7 +1757,7 @@ function ResourceView({
       else listener++;
     }
     return { super_admin, station_admin, moderator, listener };
-  }, [definition.key, records, allRecords]);
+  }, [definition.key, records]);
 
 
   const filterKey = `${search}:${featureFilter}:${userRoleFilter}:${sortBy}:${status?.value ?? ''}`;
@@ -1925,30 +1864,10 @@ function ResourceView({
   const pageSize = 50;
 
   const filteredAndSorted = useMemo(() => {
-    const target = allRecords ?? (scan ? scan.rows : records);
-    const list = scan && !allRecords
-      ? scan.rows
-      : target.filter((record) =>
-          matchesResourcePredicate(record, definition.key, {
-            term: search,
-            feature: featureFilter,
-            role: userRoleFilter,
-            sort: sortBy,
-            evaluationTime: pageEvaluationTime,
-          }),
-        );
+    const list = scan ? scan.rows : records.filter(record => matchesResourcePredicate(record, definition.key,
+      { term: search, feature: featureFilter, role: userRoleFilter, sort: sortBy, evaluationTime: pageEvaluationTime }));
     return sortRecords(list, sortBy, definition.key);
-  }, [
-    scan,
-    records,
-    allRecords,
-    search,
-    definition.key,
-    featureFilter,
-    userRoleFilter,
-    sortBy,
-    pageEvaluationTime,
-  ]);
+  }, [scan, records, search, definition.key, featureFilter, userRoleFilter, sortBy, pageEvaluationTime]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / pageSize));
   const paginatedRecords = useMemo(() => {
@@ -1956,56 +1875,28 @@ function ResourceView({
     return filteredAndSorted.slice(start, start + pageSize);
   }, [filteredAndSorted, currentPage, pageSize]);
 
-  async function exportAllPages() {
+  async function exportCurrentPage() {
     const generation = ++exportGeneration.current;
     const scope = scanScope.current;
     setExporting(true);
     setFeedback(null);
     try {
-      const targetRecords = filteredAndSorted;
-      if (targetRecords.length === 0) {
-        setFeedback({ type: 'error', message: 'لا توجد محطات لتصديرها.' });
-        return;
-      }
-      const rows: StationExportRow[] = [];
-      for (let offset = 0; offset < targetRecords.length; offset += 50) {
-        if (generation !== exportGeneration.current || scope.cancelled) return;
-        const slice = targetRecords.slice(offset, offset + 50);
-        const privateStates = await loadStationPrivatePage(
-          firestore,
-          firestoreRoot,
-          slice.map((r) => r.id),
-        );
-        rows.push(
-          ...slice.map((record) => ({
-            id: record.id,
-            data: record.data,
-            privateData: privateStates[record.id]?.data,
-          })),
-        );
-      }
+      if (paginatedRecords.length > 50) throw new Error('Current page exceeds its export budget.');
+      const privateStates = await loadStationPrivatePage(firestore, firestoreRoot, paginatedRecords.map(record => record.id));
       if (generation !== exportGeneration.current || scope.cancelled) return;
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const filename = `hudhud-stations-${firestoreRoot}-all-${dateStr}.xlsx`;
+      const rows = paginatedRecords.map(record => ({ id: record.id, data: record.data, privateData: privateStates[record.id].data }));
+      const filename = `hudhud-stations-${firestoreRoot}-page-${pageEvaluationTime}-${currentPage}.xlsx`;
+      const manifest = await pageExportManifest({ scope: scan ? 'visible-scan-page' : 'current-page', root: firestoreRoot,
+        identity: scanIdentity, count: rows.length, filename,
+        asOf: new Date().toISOString() });
+      if (scope.cancelled || generation !== exportGeneration.current) return;
       const outcome = exportStationsToExcel(rows, firestoreRoot, filename);
-      setFeedback({
-        type: 'success',
-        message: `تم تصدير كل الصفحات بنجاح: ${outcome.count.toLocaleString('ar-YE')} محطة في ملف Excel واحد (${outcome.filename}).`,
-      });
-    } catch (caught) {
-      if (generation === exportGeneration.current && !scope.cancelled) {
-        setFeedback({
-          type: 'error',
-          message:
-            caught instanceof Error
-              ? caught.message
-              : 'تعذر تصدير كل الصفحات. أعد المحاولة.',
-        });
-      }
+      downloadJsonManifest(manifest, filename + '.manifest.json');
+      setFeedback({ type: 'success', message: `تم تصدير الصفحة الحالية فقط: ${outcome.count.toLocaleString('ar-YE')} محطة.` });
+    } catch {
+      if (generation === exportGeneration.current && !scope.cancelled) setFeedback({ type: 'error', message: 'تعذر تصدير الصفحة الحالية. تحقق من الصلاحيات وأعد المحاولة.' });
     } finally {
-      if (generation === exportGeneration.current && !scope.cancelled) {
-        setExporting(false);
-      }
+      if (generation === exportGeneration.current && !scope.cancelled) setExporting(false);
     }
   }
 
@@ -2036,7 +1927,6 @@ function ResourceView({
     setFeedback(null);
     try {
       await deleteWithRelations(firestore, definition.key, record);
-      setAllRecords((prev) => (prev ? prev.filter((r) => r.id !== record.id) : null));
       setFeedback({
         type: 'success',
         message: 'تم الحذف وتحديث العلاقات بنجاح.',
@@ -2066,18 +1956,19 @@ function ResourceView({
 
   return (
     <div className="space-y-6">
-      {definition.key !== 'stations' && exportJob && <output className="block rounded-xl border p-3 text-sm">تصدير كل النتائج: فُحص {exportJob.examined.toLocaleString('ar-YE')} · طابق {exportJob.matched.toLocaleString('ar-YE')} حتى الآن · ملفات {exportJob.parts.length.toLocaleString('ar-YE')} · {exportJob.complete ? 'مكتمل' : 'غير مكتمل / قابل للاستئناف'}. ترتيب الملفات حسب المعرّف؛ قد تتغير البيانات أثناء الفحص. الاستئناف متاح ما دامت هذه الصفحة مفتوحة.</output>}
-      {scan && (
-        <section className="space-y-3 rounded-xl border p-4" aria-label="نطاق البحث والتصفية">
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={scanBusy} onClick={() => void continueScan()}>
-              {scan && !scan.exhausted ? 'متابعة فحص ٢٠٠ سجل كحد أقصى' : 'بدء بحث كامل قابل للمتابعة'}
-            </Button>
-            <Button variant="outline" onClick={() => { scanGeneration.current++; setScanBusy(false); setScanState(undefined); }}>العودة إلى القائمة الكاملة</Button>
-          </div>
-          <output>فُحص {scan.examined.toLocaleString('ar-YE')} · طابق {scan.matched.toLocaleString('ar-YE')} حتى الآن · {scan.exhausted ? 'اكتمل الفحص' : 'النتائج غير مكتملة'}.</output>
-        </section>
-      )}
+      {exportJob && <output className="block rounded-xl border p-3 text-sm">تصدير كل النتائج: فُحص {exportJob.examined.toLocaleString('ar-YE')} · طابق {exportJob.matched.toLocaleString('ar-YE')} حتى الآن · ملفات {exportJob.parts.length.toLocaleString('ar-YE')} · {exportJob.complete ? 'مكتمل' : 'غير مكتمل / قابل للاستئناف'}. ترتيب الملفات حسب المعرّف؛ قد تتغير البيانات أثناء الفحص. الاستئناف متاح ما دامت هذه الصفحة مفتوحة.</output>}
+      <section className="space-y-3 rounded-xl border p-4" aria-label="نطاق البحث والتصفية">
+        <p className="text-sm">البحث والميزات والأدوار والترتيب البديل تخص الصفحة الحالية. ترتيب الخادم تصاعدي حسب المعرّف.</p>
+        {aggregate && <p className="text-xs text-muted-foreground">إجمالي تصفية الخادم: {aggregate.total.toLocaleString('ar-YE')} · وقت العد: {new Date(aggregate.asOf).toLocaleString('ar-YE')} · لا يشمل البحث أو ميزات الصفحة.</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={scanBusy} onClick={() => void continueScan()}>
+            {scan && !scan.exhausted ? 'متابعة فحص ٢٠٠ سجل كحد أقصى' : 'بدء بحث كامل قابل للمتابعة'}
+          </Button>
+          {(scan || scanBusy) && <Button variant="outline" onClick={() => { scanGeneration.current++; setScanBusy(false); }}>إلغاء العملية الجارية</Button>}
+          {scan && <Button variant="outline" onClick={() => { scanGeneration.current++; setScanBusy(false); setScanState(undefined); }}>العودة إلى الصفحة الحالية</Button>}
+        </div>
+        {scan && <output>فُحص {scan.examined.toLocaleString('ar-YE')} · طابق {scan.matched.toLocaleString('ar-YE')} حتى الآن · {scan.exhausted ? 'اكتمل الفحص' : 'النتائج غير مكتملة'} · آخر ١٠٠ نتيجة مرئية كحد أقصى. التغييرات المتزامنة قد تتطلب بدء فحص جديد.</output>}
+      </section>
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
@@ -2091,11 +1982,7 @@ function ResourceView({
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-primary/10 px-3 py-1 text-xs font-bold text-primary border border-primary/20 shadow-2xs">
-              {`إجمالي ${definition.label}`}:{' '}
-              {resourceCountLabel(
-                definition.key,
-                allRecords ? allRecords.length : records.length,
-              )}
+              سجلات صفحة الخادم — {definition.label}: {resourceCountLabel(definition.key, records.length)}
             </span>
             {hasActiveFilters && (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
@@ -2112,16 +1999,13 @@ function ResourceView({
         </div>
         <div className="flex items-center gap-2.5">
           {isSuperAdmin && definition.key === 'stations' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                disabled={loading || exporting || filteredAndSorted.length === 0}
-                onClick={() => void exportAllPages()}
-                className="min-h-11 shadow-xs border-emerald-600/30 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-              >
-                <FileSpreadsheet className="size-4 text-emerald-600 dark:text-emerald-400" />
-                {exporting ? 'جارٍ تصدير كل الصفحات…' : 'تصدير كل الصفحات إلى Excel'}
-              </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={loading || exporting || paginatedRecords.length === 0}
+                onClick={() => void exportCurrentPage()}><FileSpreadsheet className="size-4" /> تصدير الصفحة الحالية إلى Excel</Button>
+              <Button variant="outline" disabled={exporting} onClick={() => void runFullExport()}>
+                {exportJob && !exportJob.complete ? 'استئناف تصدير كل النتائج المطابقة' : 'تصدير كل النتائج المطابقة'}</Button>
+              {exporting && <Button variant="outline" onClick={() => { exportGeneration.current++; setExporting(false); }}>إيقاف مؤقت للتصدير</Button>}
+              {exportJob && <Button variant="outline" onClick={() => { void downloadExportManifest(exportJob, `hudhud-stations-${firestoreRoot}-${Date.parse(exportJob.startedAt)}-manifest.json`).catch(() => setFeedback({ type: 'error', message: 'تعذر إعداد بيان التصدير الآمن. أعد المحاولة.' })); }}>تنزيل بيان التصدير</Button>}
             </div>
           )}
           {(definition.key === 'programs' || definition.key === 'episodes') && (
@@ -2182,14 +2066,14 @@ function ResourceView({
                 aria-label={`البحث في ${definition.label}`}
                 placeholder={
                   definition.key === 'stations'
-                    ? 'ابحث في جميع المحطات (الاسم، التردد، المدينة، المعرّف)…'
+                    ? 'ابحث في الصفحة الحالية (الاسم، التردد، المدينة، المعرّف)…'
                     : definition.key === 'users'
-                      ? 'ابحث في جميع المستخدمين (الاسم، البريد، المعرّف، الهاتف)…'
+                      ? 'ابحث في المستخدمين (الاسم، اسم المستخدم، المعرّف)…'
                       : definition.key === 'locations'
-                        ? 'ابحث في جميع المدن والمناطق…'
+                        ? 'ابحث في المدن والمناطق…'
                         : definition.key === 'programs'
-                          ? 'ابحث في جميع البرامج والمقدمين…'
-                          : `ابحث في جميع سجلات ${definition.label}…`
+                          ? 'ابحث في البرامج والمقدمين…'
+                          : `ابحث في سجلات ${definition.label}…`
                 }
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -2307,20 +2191,13 @@ function ResourceView({
                     <strong className="font-semibold text-foreground">
                       {filteredAndSorted.length.toLocaleString('ar-YE')}
                     </strong>{' '}
-                    من أصل{' '}
-                    {resourceCountLabel(
-                      definition.key,
-                      allRecords ? allRecords.length : records.length,
-                    )}
+                    من أصل {resourceCountLabel(definition.key, records.length)}
                   </>
                 ) : (
                   <>
-                    إجمالي {definition.label}:{' '}
+                    سجلات صفحة الخادم:{' '}
                     <strong className="font-semibold text-foreground">
-                      {resourceCountLabel(
-                        definition.key,
-                        (allRecords ?? records).length,
-                      )}
+                      {resourceCountLabel(definition.key, records.length)}
                     </strong>
                   </>
                 )}
@@ -2551,11 +2428,6 @@ function ResourceView({
                           {isUser && typeof record.data.username === 'string' && record.data.username && (
                             <span className="text-xs text-muted-foreground font-mono bg-muted/60 px-1.5 py-0.5 rounded border" dir="ltr">
                               @{record.data.username}
-                            </span>
-                          )}
-                          {isUser && typeof record.data.email === 'string' && record.data.email && (
-                            <span className="text-xs text-muted-foreground font-mono bg-muted/40 px-1.5 py-0.5 rounded" dir="ltr">
-                              {record.data.email}
                             </span>
                           )}
                           {frequency && (
@@ -2969,11 +2841,6 @@ function ResourceView({
                               {isUser && typeof record.data.username === 'string' && record.data.username && (
                                 <span className="text-[11px] text-muted-foreground font-mono bg-muted/60 px-1.5 py-0.5 rounded border" dir="ltr">
                                   @{record.data.username}
-                                </span>
-                              )}
-                              {isUser && typeof record.data.email === 'string' && record.data.email && (
-                                <span className="text-[11px] text-muted-foreground font-mono bg-muted/40 px-1.5 py-0.5 rounded" dir="ltr">
-                                  {record.data.email}
                                 </span>
                               )}
                               {frequency && (
@@ -3483,7 +3350,6 @@ function ResourceView({
           onClose={() => setEditor(null)}
           onSaved={() => {
             setEditor(null);
-            if (onRefresh) onRefresh();
             setFeedback({
               type: 'success',
               message: 'تم حفظ البيانات والتحقق من العلاقات.',
@@ -3502,7 +3368,6 @@ function ResourceView({
               setPlayingStation(null);
             }
             setEditor(null);
-            if (onRefresh) onRefresh();
             setFeedback({
               type: 'success',
               message: 'تم الحذف وتحديث العلاقات بنجاح.',
@@ -3791,8 +3656,7 @@ function recordTitle(record: AdminRecord, definition: ResourceDefinition) {
   if (definition.key === 'users') {
     const name =
       readString(record.data, 'displayName') ||
-      readString(record.data, 'username') ||
-      readString(record.data, 'email');
+      readString(record.data, 'username');
     return name || record.id;
   }
   return readString(record.data, definition.titleField) || record.id;

@@ -667,7 +667,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get connecting => 'جارٍ الاتصال بالبث…';
 
   @override
-  String get nowPlaying => 'يُبث الآن';
+  String nowPlaying(String stationName) {
+    return 'على الهواء الآن — $stationName';
+  }
 
   @override
   String get playbackPaused => 'التشغيل متوقف مؤقتًا';

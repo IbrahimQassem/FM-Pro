@@ -352,7 +352,7 @@ export function PublicHome({ loadCatalog = loadPublicStations, loadContent, load
 
       {currentStation && <div className={playerError ? 'player-dock has-error' : 'player-dock'} role="status">
         <StationArtwork station={currentStation} size="tiny" />
-        <div className="player-info"><strong>{currentStation.name || 'محطة إذاعية'}</strong><span>{playerError || (playback.status === 'connecting' ? 'جارٍ الاتصال بالبث…' : isPlaying ? 'يُبث الآن من هدهد' : 'البث متوقف مؤقتاً')}</span></div>
+        <div className="player-info"><strong>{currentStation.name || 'محطة إذاعية'}</strong><span>{playerError || (playback.status === 'connecting' ? 'جارٍ الاتصال بالبث…' : isPlaying ? `على الهواء الآن — ${currentStation.name?.trim() || 'محطة إذاعية'}` : 'البث متوقف مؤقتاً')}</span></div>
         {playerError && <span className="player-error"><CircleAlert size={15} /> {playerError}</span>}
         <button className="player-toggle" type="button" disabled={playback.status === 'connecting'} onClick={() => player.current?.select(currentStation)} aria-label={isPlaying ? 'إيقاف البث' : 'تشغيل البث'}>{isPlaying ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}</button>
         <button className="player-close" type="button" onClick={stopPlayback} aria-label="إغلاق المشغل"><X size={17} /></button>

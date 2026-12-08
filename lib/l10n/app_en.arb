@@ -190,7 +190,14 @@
   "resume": "Resume",
   "stop": "Stop",
   "connecting": "Connecting to the stream…",
-  "nowPlaying": "Now playing",
+  "nowPlaying": "On air now — {stationName}",
+  "@nowPlaying": {
+    "placeholders": {
+      "stationName": {
+        "type": "String"
+      }
+    }
+  },
   "playbackPaused": "Playback paused",
   "playbackErrorShort": "Stream unavailable",
   "playbackErrorMessage": "The station stream could not be reached. Check your connection or try again.",

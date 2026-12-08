@@ -191,7 +191,7 @@
   "resume": "متابعة التشغيل",
   "stop": "إيقاف",
   "connecting": "جارٍ الاتصال بالبث…",
-  "nowPlaying": "يُبث الآن",
+  "nowPlaying": "على الهواء الآن — {stationName}",
   "playbackPaused": "التشغيل متوقف مؤقتًا",
   "playbackErrorShort": "تعذر تشغيل البث",
   "playbackErrorMessage": "تعذر الاتصال ببث الإذاعة. تحقق من اتصالك أو حاول مرة أخرى.",
